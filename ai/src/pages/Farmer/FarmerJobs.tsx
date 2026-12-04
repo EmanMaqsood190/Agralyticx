@@ -12,6 +12,8 @@ import {
   XCircle,
   Trash2,
   Loader2,
+  Phone,
+  MessageCircle,
 } from 'lucide-react';
 
 import { useAuth } from '../../auth/AuthContext';
@@ -57,6 +59,10 @@ const JOB_UI: Record<
 
     viewDetails: string;
     postedBy: string;
+    phoneNumber: string;
+    callLandowner: string;
+    whatsappLandowner: string;
+    phoneUnavailable: string;
 
     jobDescription: string;
     noDescription: string;
@@ -94,6 +100,10 @@ const JOB_UI: Record<
   en: {
     farmerJobs: 'Farmer Jobs',
     availableJobs: 'Available Farm Jobs',
+    phoneNumber: 'Landowner Phone',
+    callLandowner: 'Call Landowner',
+    whatsappLandowner: 'WhatsApp Landowner',
+    phoneUnavailable: 'Phone number not available',
 
     jobsDescription:
       'Jobs posted by landowners will appear here. Open a job to view its complete details.',
@@ -145,7 +155,6 @@ const JOB_UI: Record<
     remove: 'Remove',
     cancel: 'Cancel',
 
-
     translating: 'Translating...',
 
     translationFailed:
@@ -156,6 +165,10 @@ const JOB_UI: Record<
     farmerJobs: 'کسانوں کی نوکریاں',
 
     availableJobs: 'دستیاب زرعی کام',
+    phoneNumber: 'زمین مالک کا فون نمبر',
+    callLandowner: 'زمین مالک کو کال کریں',
+    whatsappLandowner: 'واٹس ایپ کریں',
+    phoneUnavailable: 'فون نمبر دستیاب نہیں',
 
     jobsDescription:
       'زمین مالکان کی طرف سے پوسٹ کیے گئے کام یہاں ظاہر ہوں گے۔ مکمل تفصیلات دیکھنے کے لیے کام کھولیں۔',
@@ -218,6 +231,10 @@ const JOB_UI: Record<
     farmerJobs: 'کساناں دے کم',
 
     availableJobs: 'دستیاب کھیتی باڑی دے کم',
+    phoneNumber: 'زمین مالک دا فون نمبر',
+    callLandowner: 'زمین مالک نوں کال کرو',
+    whatsappLandowner: 'واٹس ایپ کرو',
+    phoneUnavailable: 'فون نمبر دستیاب نہیں',
 
     jobsDescription:
       'زمین مالکان ولوں پوسٹ کیتے گئے کم ایتھے نظر آون گے۔ مکمل تفصیل ویکھن لئی کم کھولو۔',
@@ -269,7 +286,6 @@ const JOB_UI: Record<
 
     remove: 'ہٹاؤ',
     cancel: 'منسوخ کرو',
-
 
     translating: 'ترجمہ ہو رہیا اے...',
 
@@ -884,10 +900,6 @@ const getTranslatedJob = async (
           : cached.jobType ||
             job.jobType,
 
-      /*
-       * These three values are always formatted
-       * separately from the cached text translation.
-       */
       displayDate:
         formatDateForLanguage(
           job.date,
@@ -1052,7 +1064,6 @@ const getTranslatedJob = async (
       ),
   };
 };
-
 /* ============================================================
    COMPONENT
    ============================================================ */
@@ -1328,12 +1339,6 @@ export const FarmerJobs: React.FC =
         }
       );
 
-      /*
-       * IMPORTANT:
-       * Re-format every non-translatable field when
-       * opening the modal. This prevents raw English
-       * database values from appearing in Urdu/Punjabi.
-       */
       const selected: DisplayJob =
         {
           ...job,
@@ -2252,6 +2257,75 @@ export const FarmerJobs: React.FC =
                           language
                         )}
                     </p>
+
+                  </div>
+
+                  {/* LANDOWNER PHONE - INSIDE DETAILS GRID */}
+
+                  <div className="rounded-2xl border border-[#DDE8DD] p-4">
+
+                    <div
+                      className={textClass(
+                        language,
+                        'flex items-center gap-2 text-xs text-[#5F6B63] mb-2'
+                      )}
+                    >
+                      <Phone className="w-4 h-4 text-[#2E7D32] shrink-0" />
+
+                      {ui.phoneNumber}
+                    </div>
+
+                    {(() => {
+                      const landownerPhone = String(
+                        (selectedJob as any).phone ||
+                        (selectedJob as any).landownerPhone ||
+                        (selectedJob as any).contactPhone ||
+                        ''
+                      ).trim();
+
+                      const whatsappNumber =
+                        landownerPhone.replace(
+                          /\D/g,
+                          ''
+                        );
+
+                      return landownerPhone ? (
+                        <>
+                          <p
+                            dir="ltr"
+                            className="text-left font-bold text-[#1F2933] break-all"
+                          >
+                            {landownerPhone}
+                          </p>
+
+                          <div className="grid grid-cols-1 gap-2 mt-3">
+                            <a
+                              href={`tel:${landownerPhone}`}
+                              dir="ltr"
+                              className="py-2.5 px-3 rounded-xl bg-[#2E7D32] hover:bg-[#1B5E20] text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                            >
+                              <Phone className="w-4 h-4 shrink-0" />
+                              {ui.callLandowner}
+                            </a>
+
+                            <a
+                              href={`https://wa.me/${whatsappNumber}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              dir="ltr"
+                              className="py-2.5 px-3 rounded-xl bg-[#E8F5E9] hover:bg-[#D7EED9] text-[#2E7D32] text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                            >
+                              <MessageCircle className="w-4 h-4 shrink-0" />
+                              {ui.whatsappLandowner}
+                            </a>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-[#7A857D]">
+                          {ui.phoneUnavailable}
+                        </p>
+                      );
+                    })()}
 
                   </div>
 

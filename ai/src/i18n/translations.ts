@@ -523,7 +523,7 @@ profilePictureHelp: "Upload your own picture, or a gender-based avatar will be u
   "filter": "Filter",
   "edit": "Edit",
   "delete": "Delete",
-  "viewAll": "View All",
+  "viewAll": "Click Here",
   "back": "Back",
   "submit": "Submit",
   "loading": "Loading...",

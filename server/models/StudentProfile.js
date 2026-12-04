@@ -2,7 +2,10 @@ const mongoose = require('mongoose');
 
 const studentSchema = new mongoose.Schema(
   {
-    // User account ID
+    // ============================================================
+    // USER ACCOUNT
+    // ============================================================
+
     userId: {
       type: String,
       required: true,
@@ -10,63 +13,129 @@ const studentSchema = new mongoose.Schema(
       index: true
     },
 
-    // Basic information
+    // ============================================================
+    // BASIC INFORMATION
+    // ============================================================
+
     name: String,
 
     email: String,
+
+    workEmail: String,
 
     phone: String,
 
     university: String,
 
+    // ============================================================
+    // STUDY INFORMATION
+    // ============================================================
+
+    studyLevel: {
+      type: String,
+      enum: [
+        'Bachelors',
+        'Intermediate',
+        'Masters',
+        'PHD',
+        'Researcher'
+      ]
+    },
+
+    // Legacy field kept so existing data continues working
     degree: String,
+
+    fieldOfStudy: String,
 
     semester: String,
 
-    // Main research information
+    // ============================================================
+    // RESEARCH INFORMATION
+    // ============================================================
+
+    researchInterest: String,
+
+    // Legacy fields kept for existing researcher matching
     researchArea: String,
 
     researchTopic: String,
 
     projectTitle: String,
 
-    // Research keywords entered by the student
-    researchKeywords: [String],
-
     // Research interests
     researchInterests: String,
 
-    // Research category/niche
+    // Research category / niche
     researchNiches: [String],
 
-    // Used when student selects a custom research niche
+    // Custom research niche
     customResearchNiche: String,
 
-    // Skills
+    // Research keywords
+    researchKeywords: [String],
+
+    // ============================================================
+    // SKILLS
+    // ============================================================
+
     skills: [String],
 
-    // Profile description / bio
+    // ============================================================
+    // EXPERIENCE / PREVIOUS RESEARCH
+    // ============================================================
+
+    pastWorkExperience: String,
+
+    pastResearch: String,
+
+    // ============================================================
+    // RESEARCH PREFERENCE
+    // ============================================================
+
+    researchPreference: {
+      type: String,
+      enum: [
+        'free',
+        'stipend',
+        ''
+      ],
+      default: ''
+    },
+
+    // Legacy field used by existing matching system
+    fundingPreference: {
+      type: String,
+      enum: [
+        'free',
+        'stipend',
+        'either'
+      ],
+      default: 'either'
+    },
+
+    // ============================================================
+    // LEGACY PROFILE INFORMATION
+    // ============================================================
+
     description: String,
 
     bio: String,
 
-    // Funding preference
-    fundingPreference: {
-      type: String,
-      enum: ['free', 'stipend', 'either'],
-      default: 'either'
-    },
+    portfolioUrl: String,
 
-    // Collaboration
+    // ============================================================
+    // COLLABORATION
+    // ============================================================
+
     availableForCollaboration: {
       type: Boolean,
       default: true
     },
 
-    // Portfolio
-    portfolioUrl: String,
+    // ============================================================
+    // LAST UPDATE
+    // ============================================================
 
-    // Last profile update
     updatedAt: String
   },
   {

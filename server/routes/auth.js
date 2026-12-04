@@ -20,7 +20,9 @@ router.post('/signup', async (req, res) => {
       role,
       language,
       gender,
-      avatar
+      avatar,
+      province,
+      location
     } = req.body;
 
     const normalizedEmail =
@@ -146,7 +148,8 @@ router.post('/signup', async (req, res) => {
               avatar
             }
           : {}),
-
+                ...(location ? { location: location.trim() } : {}),
+        ...(province ? { province } : {}),
         password: hashedPassword,
 
         createdAt:

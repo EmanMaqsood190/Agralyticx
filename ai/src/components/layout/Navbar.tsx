@@ -108,7 +108,7 @@ export const Navbar: React.FC = () => {
   const isDashboardPage = dashboardRoutes.includes(location.pathname);
 
   const navClasses = isPublicOnboarding
-  ? 'sticky top-0 z-[100000] w-full shadow-sm'
+  ? 'sticky top-0 z-[100000] w-full glass-nav'
   : isDashboardPage
   ? 'sticky top-3 z-[100000] mx-3 sm:mx-6 rounded-2xl glass-nav shadow-lg'
   : 'sticky top-0 z-[100000] w-full glass-nav';
@@ -116,7 +116,6 @@ export const Navbar: React.FC = () => {
   return (
     <nav
       className={navClasses}
-      style={isPublicOnboarding ? { background: 'linear-gradient(180deg, #7EC8F0 0%, #A8DDF5 100%)' } : undefined}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-12">
@@ -189,7 +188,7 @@ export const Navbar: React.FC = () => {
                 </Link>
 
                 {/* Role Specific 'More' dropdown - hidden for Transport */}
-                {user?.role !== 'transport' && (
+                {user?.role !== 'transport' && user?.role !== 'student_researcher' && user?.role !== 'landowner' && user?.role !== 'company' && (
                   <div className="relative">
                     <button
                       type="button"

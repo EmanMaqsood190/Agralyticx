@@ -159,7 +159,7 @@ export const Welcome: React.FC = () => {
 
       {/* ---- Main card ---- */}
       <main className="relative z-[2] w-full max-w-lg px-6 py-8">
-        <div className="glass-card rounded-3xl p-8 border border-[#DDE8DD] shadow-2xl space-y-6">
+        <div className="splash-pop glass-card rounded-3xl p-8 border border-[#DDE8DD] shadow-2xl space-y-6">
 
           <div className="flex items-center justify-center gap-2.5">
             <div className="w-11 h-11 rounded-xl bg-[#2E7D32] flex items-center justify-center text-white">

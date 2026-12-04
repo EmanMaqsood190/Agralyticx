@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../auth/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { db } from '../../services/db';
+import { estimateDistanceKm } from '../../utils/freight';
 
 import type {
   LandRecord,
@@ -50,7 +51,8 @@ type JobFormText = {
   workAddress: string;
   addressPlaceholder: string;
   date: string;
-  postingLanguage: string;
+  phoneNumber: string;
+  phonePlaceholder: string;
   postJob: string;
   updateJob: string;
   cancel: string;
@@ -77,6 +79,7 @@ type JobFormText = {
   close: string;
   jobStatus: string;
   budget: string;
+  contact: string;
 };
 
 const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
@@ -102,7 +105,8 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     workAddress: 'Work Address',
     addressPlaceholder: 'Enter the exact address of the work site',
     date: 'Date',
-    postingLanguage: 'Posting Language',
+    phoneNumber: 'Phone Number',
+    phonePlaceholder: 'Enter your phone number',
     postJob: 'Post Job',
     updateJob: 'Update Job',
     cancel: 'Cancel',
@@ -131,7 +135,8 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     jobDetails: 'Job Details',
     close: 'Close',
     jobStatus: 'Status',
-    budget: 'Estimated Budget'
+    budget: 'Estimated Budget',
+    contact: 'Contact'
   },
 
   ur: {
@@ -156,7 +161,8 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     workAddress: 'کام کا پتہ',
     addressPlaceholder: 'کام کی جگہ کا مکمل پتہ درج کریں',
     date: 'تاریخ',
-    postingLanguage: 'پوسٹنگ کی زبان',
+    phoneNumber: 'فون نمبر',
+    phonePlaceholder: 'اپنا فون نمبر درج کریں',
     postJob: 'کام پوسٹ کریں',
     updateJob: 'کام اپ ڈیٹ کریں',
     cancel: 'منسوخ کریں',
@@ -185,7 +191,8 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     jobDetails: 'کام کی تفصیلات',
     close: 'بند کریں',
     jobStatus: 'حالت',
-    budget: 'متوقع بجٹ'
+    budget: 'متوقع بجٹ',
+    contact: 'رابطہ'
   },
 
   pa: {
@@ -210,7 +217,8 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     workAddress: 'کم دا پتہ',
     addressPlaceholder: 'کم والی جگہ دا پورا پتہ درج کرو',
     date: 'تاریخ',
-    postingLanguage: 'پوسٹنگ دی زبان',
+    phoneNumber: 'فون نمبر',
+    phonePlaceholder: 'اپنا فون نمبر درج کرو',
     postJob: 'کم پوسٹ کرو',
     updateJob: 'کم اپ ڈیٹ کرو',
     cancel: 'منسوخ کرو',
@@ -240,13 +248,217 @@ const JOB_FORM_UI: Record<LanguageCode, JobFormText> = {
     jobDetails: 'کم دیاں تفصیلاں',
     close: 'بند کرو',
     jobStatus: 'حالت',
-    budget: 'متوقع بجٹ'
+    budget: 'متوقع بجٹ',
+    contact: 'رابطہ'
   }
 };
 
 /* ============================================================
-   FIELD TYPES
+   TRANSPORT REQUEST TRANSLATIONS
    ============================================================ */
+
+type TransportText = {
+  transportPostings: string;
+  noTransport: string;
+  editTransport: string;
+  updateTransport: string;
+  transportPosted: string;
+  transportUpdated: string;
+  deleteTransportConfirm: string;
+  pickup: string;
+  destination: string;
+  crop: string;
+  weight: string;
+  budget: string;
+  driversNeeded: string;
+  vehicle: string;
+  contact: string;
+  pickupDate: string;
+  pickupTime: string;
+  selectVehicle: string;
+  pickupPh: string;
+  destinationPh: string;
+  cropPh: string;
+  weightPh: string;
+  budgetPh: string;
+  driversPh: string;
+  phonePh: string;
+  drivers: string;
+  pending: string;
+  closed: string;
+  distance: string;
+  scheduled: string;
+  by: string;
+  posted: string;
+  details: string;
+  acceptedDrivers: string;
+  noDrivers: string;
+  validation: string;
+  driversTooLow: string;
+  autoCloseHint: string;
+};
+
+const TRANSPORT_UI: Record<LanguageCode, TransportText> = {
+  en: {
+    transportPostings: 'Transport Requests',
+    noTransport:
+      'No transport requests yet. Click "Book Transport" to create one.',
+    editTransport: 'Edit Transport Request',
+    updateTransport: 'Update Request',
+    transportPosted:
+      '✓ Transport request dispatched to nearby drivers!',
+    transportUpdated: '✓ Transport request updated!',
+    deleteTransportConfirm:
+      'Are you sure you want to delete this transport request?',
+    pickup: 'Pickup Location (Farm Gate)',
+    destination: 'Destination Mandi / Mill',
+    crop: 'Crop Type',
+    weight: 'Weight (Tons)',
+    budget: 'Budget (PKR)',
+    driversNeeded: 'Drivers Needed',
+    vehicle: 'Vehicle Type',
+    contact: 'Contact Phone',
+    pickupDate: 'Pickup Date',
+    pickupTime: 'Pickup Time (optional)',
+    selectVehicle: 'Select vehicle type',
+    pickupPh: 'e.g. Chak 42, Sargodha',
+    destinationPh: 'e.g. Faisalabad Grain Market',
+    cropPh: 'e.g. Wheat',
+    weightPh: 'e.g. 5',
+    budgetPh: 'e.g. 9500',
+    driversPh: 'e.g. 2',
+    phonePh: '03XX XXXXXXX',
+    drivers: 'Drivers',
+    pending: 'Pending',
+    closed: 'Closed',
+    distance: 'Distance',
+    scheduled: 'Scheduled',
+    by: 'By',
+    posted: 'Posted',
+    details: 'Transport Request Details',
+    acceptedDrivers: 'Drivers who accepted',
+    noDrivers: 'No driver has accepted yet.',
+    validation: 'Please fill in all required fields.',
+    driversTooLow:
+      'Drivers needed cannot be less than the drivers who already accepted.',
+    autoCloseHint:
+      'The request closes automatically when this many drivers accept.'
+  },
+  ur: {
+    transportPostings: 'ٹرانسپورٹ کی درخواستیں',
+    noTransport:
+      'ابھی کوئی ٹرانسپورٹ درخواست نہیں۔ بنانے کے لیے "ٹرانسپورٹ بُک کریں" دبائیں۔',
+    editTransport: 'ٹرانسپورٹ درخواست میں ترمیم',
+    updateTransport: 'درخواست اپ ڈیٹ کریں',
+    transportPosted:
+      '✓ ٹرانسپورٹ درخواست قریبی ڈرائیورز کو بھیج دی گئی!',
+    transportUpdated: '✓ ٹرانسپورٹ درخواست اپ ڈیٹ ہو گئی!',
+    deleteTransportConfirm:
+      'کیا آپ واقعی یہ ٹرانسپورٹ درخواست حذف کرنا چاہتے ہیں؟',
+    pickup: 'اٹھانے کی جگہ (فارم گیٹ)',
+    destination: 'منزل (منڈی / مل)',
+    crop: 'فصل کی قسم',
+    weight: 'وزن (ٹن)',
+    budget: 'بجٹ (روپے)',
+    driversNeeded: 'مطلوبہ ڈرائیورز',
+    vehicle: 'گاڑی کی قسم',
+    contact: 'رابطہ نمبر',
+    pickupDate: 'اٹھانے کی تاریخ',
+    pickupTime: 'وقت (اختیاری)',
+    selectVehicle: 'گاڑی کی قسم منتخب کریں',
+    pickupPh: 'مثلاً چک 42، سرگودھا',
+    destinationPh: 'مثلاً فیصل آباد غلہ منڈی',
+    cropPh: 'مثلاً گندم',
+    weightPh: 'مثلاً 5',
+    budgetPh: 'مثلاً 9500',
+    driversPh: 'مثلاً 2',
+    phonePh: '03XX XXXXXXX',
+    drivers: 'ڈرائیورز',
+    pending: 'زیر التوا',
+    closed: 'بند',
+    distance: 'فاصلہ',
+    scheduled: 'شیڈول',
+    by: 'از',
+    posted: 'پوسٹ کیا',
+    details: 'ٹرانسپورٹ درخواست کی تفصیلات',
+    acceptedDrivers: 'قبول کرنے والے ڈرائیورز',
+    noDrivers: 'ابھی کسی ڈرائیور نے قبول نہیں کیا۔',
+    validation: 'براہِ کرم تمام ضروری خانے پُر کریں۔',
+    driversTooLow:
+      'ڈرائیورز کی تعداد قبول کرنے والوں سے کم نہیں ہو سکتی۔',
+    autoCloseHint:
+      'اتنے ڈرائیورز قبول کر لیں تو درخواست خود بخود بند ہو جائے گی۔'
+  },
+  pa: {
+    transportPostings: 'ٹرانسپورٹ دیاں درخواستاں',
+    noTransport:
+      'ہالے کوئی ٹرانسپورٹ درخواست نئیں۔ بناون لئی "ٹرانسپورٹ بک کرو" دباؤ۔',
+    editTransport: 'ٹرانسپورٹ درخواست وچ ترمیم',
+    updateTransport: 'درخواست اپ ڈیٹ کرو',
+    transportPosted:
+      '✓ ٹرانسپورٹ درخواست نیڑے دے ڈرائیوراں کول بھیج دتی گئی!',
+    transportUpdated: '✓ ٹرانسپورٹ درخواست اپ ڈیٹ ہو گئی!',
+    deleteTransportConfirm:
+      'کیہ تسیں سچی ایہ ٹرانسپورٹ درخواست حذف کرنی چاہندے او؟',
+    pickup: 'چکن دی جگہ (فارم گیٹ)',
+    destination: 'منزل (منڈی / مل)',
+    crop: 'فصل دی قسم',
+    weight: 'وزن (ٹن)',
+    budget: 'بجٹ (روپے)',
+    driversNeeded: 'لوڑیندے ڈرائیور',
+    vehicle: 'گڈی دی قسم',
+    contact: 'رابطہ نمبر',
+    pickupDate: 'چکن دی تاریخ',
+    pickupTime: 'ویلا (اختیاری)',
+    selectVehicle: 'گڈی دی قسم چنو',
+    pickupPh: 'مثلاً چک 42، سرگودھا',
+    destinationPh: 'مثلاً فیصل آباد غلہ منڈی',
+    cropPh: 'مثلاً کنک',
+    weightPh: 'مثلاً 5',
+    budgetPh: 'مثلاً 9500',
+    driversPh: 'مثلاً 2',
+    phonePh: '03XX XXXXXXX',
+    drivers: 'ڈرائیور',
+    pending: 'زیر التوا',
+    closed: 'بند',
+    distance: 'فاصلہ',
+    scheduled: 'شیڈول',
+    by: 'ولوں',
+    posted: 'پوسٹ کیتا',
+    details: 'ٹرانسپورٹ درخواست دیاں تفصیلاں',
+    acceptedDrivers: 'قبول کرن والے ڈرائیور',
+    noDrivers: 'ہالے کسے ڈرائیور نے قبول نئیں کیتا۔',
+    validation: 'مہربانی کر کے سارے ضروری خانے بھرو۔',
+    driversTooLow:
+      'ڈرائیوراں دی گنتی قبول کرن والیاں توں گھٹ نئیں ہو سکدی۔',
+    autoCloseHint:
+      'ایناں ڈرائیوراں نے قبول کر لیا تے درخواست آپے بند ہو جاوے گی۔'
+  }
+};
+
+const VEHICLE_OPTIONS = [
+  'Mazda (Small Truck)',
+  'Pickup (Shehzore / Suzuki)',
+  'Truck (10-Wheeler)',
+  'Tractor Trolley'
+];
+
+// The English value is what gets saved; only the label is translated.
+const VEHICLE_LABELS: Record<LanguageCode, Record<string, string>> = {
+  en: {},
+  ur: {
+    'Mazda (Small Truck)': 'مزدا (چھوٹا ٹرک)',
+    'Pickup (Shehzore / Suzuki)': 'پک اپ (شہزور / سوزوکی)',
+    'Truck (10-Wheeler)': 'ٹرک (10 پہیوں والا)',
+    'Tractor Trolley': 'ٹریکٹر ٹرالی'
+  },
+  pa: {
+    'Mazda (Small Truck)': 'مزدا (چھوٹا ٹرک)',
+    'Pickup (Shehzore / Suzuki)': 'پک اپ (شہزور / سوزوکی)',
+    'Truck (10-Wheeler)': 'ٹرک (10 پہیاں والا)',
+    'Tractor Trolley': 'ٹریکٹر ٹرالی'
+  }
+};
 
 const FIELD_TYPES = [
   'Harvesting',
@@ -475,9 +687,6 @@ export const LandownerHub: React.FC = () => {
   const [viewingJob, setViewingJob] =
     useState<FarmerJob | null>(null);
 
-  const [postingLanguage, setPostingLanguage] =
-    useState<LanguageCode>(language);
-
   const [jobTitle, setJobTitle] = useState('');
   const [fieldType, setFieldType] = useState('Harvesting');
   const [customField, setCustomField] = useState('');
@@ -496,6 +705,8 @@ export const LandownerHub: React.FC = () => {
   const [jobLocation, setJobLocation] = useState('');
   const [jobDate, setJobDate] = useState('');
 
+  const [jobPhone, setJobPhone] = useState('');
+
   const [jobSuccess, setJobSuccess] =
     useState(false);
 
@@ -506,23 +717,38 @@ export const LandownerHub: React.FC = () => {
      TRANSPORT
      ============================================================ */
 
-  const [pickupLocation, setPickupLocation] =
-    useState('Farm Gate Chak 42, Sargodha');
+  const tu = TRANSPORT_UI[language] || TRANSPORT_UI.en;
 
-  const [deliveryLocation, setDeliveryLocation] =
-    useState('Sargodha Grain Market Mandi');
+  const [transports, setTransports] =
+    useState<TransportBooking[]>([]);
 
-  const [cropType, setCropType] =
-    useState('Wheat');
+  const [editingTransportId, setEditingTransportId] =
+    useState<string | null>(null);
 
-  const [weightTons, setWeightTons] =
-    useState(5);
+  const [viewingTransport, setViewingTransport] =
+    useState<TransportBooking | null>(null);
 
-  const [pickupDate, setPickupDate] =
-    useState('Tomorrow 8:00 AM');
+  const vehicleLabel = (value?: string) =>
+    (value && VEHICLE_LABELS[language]?.[value]) ||
+    value ||
+    '';
+
+  const [pickupLocation, setPickupLocation] = useState('');
+  const [deliveryLocation, setDeliveryLocation] = useState('');
+  const [cropType, setCropType] = useState('');
+  const [weightTons, setWeightTons] = useState<number | ''>('');
+  const [budgetPkr, setBudgetPkr] = useState<number | ''>('');
+  const [driversNeeded, setDriversNeeded] = useState<number | ''>('');
+  const [vehicleType, setVehicleType] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [pickupDate, setPickupDate] = useState('');
+  const [pickupTime, setPickupTime] = useState('');
+
+  const [transportError, setTransportError] =
+    useState('');
 
   const [transportSuccess, setTransportSuccess] =
-    useState(false);
+    useState('');
 
   /* ============================================================
      LAND
@@ -552,17 +778,35 @@ export const LandownerHub: React.FC = () => {
             job.landownerId === user.userId
         )
     );
+
+    setTransports(
+      db
+        .getAllTransportBookings()
+        .filter(
+          (b) =>
+            b.requesterId === user.userId
+        )
+    );
   };
 
   useEffect(() => {
     loadData();
 
-    const unsubscribe = db.subscribe(
+    const unsubscribeJobs = db.subscribe(
       'agralyticx_farmer_jobs',
       () => loadData()
     );
 
-    return unsubscribe;
+    // Refresh when a driver accepts a request
+    const unsubscribeTransport = db.subscribe(
+      'agralyticx_transport_bookings',
+      () => loadData()
+    );
+
+    return () => {
+      unsubscribeJobs();
+      unsubscribeTransport();
+    };
   }, [user]);
 
   /* ============================================================
@@ -581,7 +825,7 @@ export const LandownerHub: React.FC = () => {
     setProvince('');
     setJobLocation('');
     setJobDate('');
-    setPostingLanguage(language);
+    setJobPhone('');
     setJobSuccess(false);
     setJobError('');
   };
@@ -640,10 +884,7 @@ export const LandownerHub: React.FC = () => {
     setProvince(job.district || '');
     setJobLocation(job.location || '');
     setJobDate(job.date || '');
-
-    setPostingLanguage(
-      job.originalLanguage || language
-    );
+    setJobPhone(job.phone || '');
 
     setJobError('');
     setJobSuccess(false);
@@ -788,6 +1029,7 @@ export const LandownerHub: React.FC = () => {
     const description = jobDescription.trim();
     const location = jobLocation.trim();
     const customValue = customField.trim();
+    const phone = jobPhone.trim();
 
     const numericFarmers =
       Number(farmersNeeded);
@@ -805,6 +1047,7 @@ export const LandownerHub: React.FC = () => {
       !province ||
       !jobDate ||
       !fieldType ||
+      !phone ||
       !Number.isFinite(numericFarmers) ||
       numericFarmers < 1 ||
       !Number.isFinite(numericHours) ||
@@ -864,7 +1107,9 @@ export const LandownerHub: React.FC = () => {
         description,
 
         originalLanguage:
-          postingLanguage,
+          language,
+
+        phone,
 
         jobType:
           finalFieldType,
@@ -929,15 +1174,14 @@ export const LandownerHub: React.FC = () => {
       landownerName:
         user.name,
 
-      phone:
-        user.phone || '',
+      phone,
 
       title,
 
       description,
 
       originalLanguage:
-        postingLanguage,
+        language,
 
       jobType:
         finalFieldType,
@@ -990,43 +1234,180 @@ export const LandownerHub: React.FC = () => {
      TRANSPORT
      ============================================================ */
 
-  const handleBookTransport = (
+  const resetTransportForm = () => {
+    setEditingTransportId(null);
+    setPickupLocation('');
+    setDeliveryLocation('');
+    setCropType('');
+    setWeightTons('');
+    setBudgetPkr('');
+    setDriversNeeded('');
+    setVehicleType('');
+    setContactPhone('');
+    setPickupDate('');
+    setPickupTime('');
+    setTransportError('');
+    setTransportSuccess('');
+  };
+
+  const openCreateTransportModal = () => {
+    resetTransportForm();
+    setTransportModalOpen(true);
+  };
+
+  const closeTransportModal = () => {
+    setTransportModalOpen(false);
+    resetTransportForm();
+  };
+
+  const openEditTransport = (
+    booking: TransportBooking
+  ) => {
+    setViewingTransport(null);
+    setEditingTransportId(booking.id);
+    setPickupLocation(booking.pickupLocation || '');
+    setDeliveryLocation(booking.destination || '');
+    setCropType(booking.cropCargo || '');
+    setWeightTons(Number(booking.quantityTons) || '');
+    setBudgetPkr(
+      Number(
+        booking.budgetPkr ??
+          booking.estimatedCostPkr
+      ) || ''
+    );
+    setDriversNeeded(
+      Number(booking.driversNeeded) || 1
+    );
+    setVehicleType(booking.vehicleRequirement || '');
+    setContactPhone(booking.phone || '');
+    setPickupDate(booking.scheduledDate || '');
+    setPickupTime(booking.scheduledTime || '');
+    setTransportError('');
+    setTransportSuccess('');
+    setTransportModalOpen(true);
+  };
+
+  const handleSaveTransport = (
     e: React.FormEvent
   ) => {
     e.preventDefault();
 
     if (!user) return;
 
-    const estimatedCost =
-      Number(weightTons) * 1200 + 3500;
+    setTransportError('');
 
-    const booking: TransportBooking = {
-      id: `tb_${Date.now()}`,
-      requesterId: user.userId,
-      requesterName: user.name,
-      requesterRole: 'landowner',
-      phone: '+92 300 1234567',
-      pickupLocation,
-      destination: deliveryLocation,
-      cropCargo: cropType,
-      quantityTons: Number(weightTons),
-      vehicleRequirement:
-        'Mazda (Small Truck)',
+    const weight = Number(weightTons);
+    const budget = Number(budgetPkr);
+    const needed = Math.floor(
+      Number(driversNeeded)
+    );
+
+    if (
+      !pickupLocation.trim() ||
+      !deliveryLocation.trim() ||
+      !cropType.trim() ||
+      !vehicleType ||
+      !contactPhone.trim() ||
+      !pickupDate ||
+      !(weight > 0) ||
+      !(budget > 0) ||
+      !(needed >= 1)
+    ) {
+      setTransportError(tu.validation);
+      return;
+    }
+
+    const existing = editingTransportId
+      ? transports.find(
+          (b) => b.id === editingTransportId
+        )
+      : undefined;
+
+    const alreadyAccepted =
+      existing?.drivers?.length || 0;
+
+    if (needed < alreadyAccepted) {
+      setTransportError(tu.driversTooLow);
+      return;
+    }
+
+    const fields = {
+      phone: contactPhone.trim(),
+      pickupLocation: pickupLocation.trim(),
+      destination: deliveryLocation.trim(),
+      cropCargo: cropType.trim(),
+      quantityTons: weight,
+      vehicleRequirement: vehicleType,
       scheduledDate: pickupDate,
-      status: 'Pending',
-      estimatedCostPkr: estimatedCost,
-      createdAt:
-        new Date().toISOString()
+      scheduledTime: pickupTime,
+      budgetPkr: budget,
+      estimatedCostPkr: budget,
+      driversNeeded: needed,
+      distanceKm: estimateDistanceKm(
+        pickupLocation,
+        deliveryLocation
+      )
     };
 
-    db.createTransportBooking(booking);
+    if (existing) {
+      const result =
+        db.updateTransportBooking(
+          { ...existing, ...fields },
+          user.userId
+        );
 
-    setTransportSuccess(true);
+      if (!result.success) {
+        setTransportError(
+          result.error || 'Update failed'
+        );
+        return;
+      }
+
+      setTransportSuccess(tu.transportUpdated);
+    } else {
+      const booking: TransportBooking = {
+        id: `tb_${Date.now()}`,
+        requesterId: user.userId,
+        requesterName: user.name,
+        requesterRole: 'landowner',
+        ...fields,
+        drivers: [],
+        status: 'Pending',
+        createdAt: new Date().toISOString()
+      };
+
+      db.createTransportBooking(booking);
+
+      setTransportSuccess(tu.transportPosted);
+    }
+
+    loadData();
 
     setTimeout(() => {
-      setTransportSuccess(false);
-      setTransportModalOpen(false);
-    }, 2000);
+      closeTransportModal();
+    }, 1500);
+  };
+
+  const deleteTransport = (
+    booking: TransportBooking
+  ) => {
+    if (!user) return;
+
+    if (
+      !window.confirm(
+        tu.deleteTransportConfirm
+      )
+    ) {
+      return;
+    }
+
+    db.deleteTransportBooking(
+      booking.id,
+      user.userId
+    );
+
+    setViewingTransport(null);
+    loadData();
   };
 
   /* ============================================================
@@ -1084,6 +1465,9 @@ export const LandownerHub: React.FC = () => {
 
   const numericInputClass =
     `${inputClass} text-left`;
+
+  const compactInputClass =
+    'w-full px-3 py-2 border border-[#DDE8DD] rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#2E7D32] focus:border-[#2E7D32] transition bg-white';
 
   /* ============================================================
      HIRE FARMERS MODAL
@@ -1432,34 +1816,27 @@ export const LandownerHub: React.FC = () => {
                       />
                     </div>
 
-                    {/* POSTING LANGUAGE */}
+                    {/* 11 PHONE NUMBER */}
                     <div>
                       <label className="block text-sm font-bold text-[#1F2933] mb-2">
-                        {ui.postingLanguage}
+                        {ui.phoneNumber}
                       </label>
 
-                      <select
-                        value={postingLanguage}
+                      <input
+                        type="tel"
+                        required
+                        value={jobPhone}
                         onChange={(e) =>
-                          setPostingLanguage(
-                            e.target
-                              .value as LanguageCode
+                          setJobPhone(
+                            e.target.value
                           )
                         }
-                        className={`${inputClass} bg-white`}
-                      >
-                        <option value="en">
-                          {ui.english}
-                        </option>
-
-                        <option value="ur">
-                          {ui.urdu}
-                        </option>
-
-                        <option value="pa">
-                          {ui.punjabi}
-                        </option>
-                      </select>
+                        placeholder={
+                          ui.phonePlaceholder
+                        }
+                        dir="ltr"
+                        className={inputClass}
+                      />
                     </div>
 
                     {/* ACTIONS */}
@@ -1676,15 +2053,14 @@ export const LandownerHub: React.FC = () => {
 
                   <div className="mt-3 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD] p-4">
                     <p className="text-xs text-[#7A857D] mb-1">
-                      {ui.postingLanguage}
+                      {ui.phoneNumber}
                     </p>
 
-                    <p className="text-sm font-bold text-[#2E7D32]">
-                      {getLanguageName(
-                        viewingJob.originalLanguage ||
-                          'en',
-                        ui
-                      )}
+                    <p
+                      className="text-sm font-bold text-[#1F2933]"
+                      dir="ltr"
+                    >
+                      📞 {viewingJob.phone}
                     </p>
                   </div>
 
@@ -1749,6 +2125,229 @@ export const LandownerHub: React.FC = () => {
       : null;
 
   /* ============================================================
+     TRANSPORT HELPERS + VIEW MODAL
+     ============================================================ */
+
+  const formatScheduled = (b: TransportBooking) =>
+    [
+      formatDate(b.scheduledDate || '', language),
+      b.scheduledTime || ''
+    ]
+      .filter(Boolean)
+      .join(' • ');
+
+  const formatPosted = (b: TransportBooking) => {
+    const d = new Date(b.createdAt);
+    return Number.isNaN(d.getTime())
+      ? ''
+      : d.toLocaleDateString(
+          language === 'en' ? 'en-PK' : 'ur-PK',
+          {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+          }
+        );
+  };
+
+  const getTransportState = (b: TransportBooking) => {
+    const needed = b.driversNeeded ?? 1;
+    const accepted = (b.drivers || []).length;
+    const isClosed =
+      b.status === 'Closed' ||
+      accepted >= needed;
+
+    return {
+      needed,
+      accepted,
+      isClosed,
+      label: isClosed
+        ? tu.closed
+        : b.status === 'Pending'
+        ? tu.pending
+        : b.status,
+      budget:
+        b.budgetPkr ??
+        b.estimatedCostPkr ??
+        0,
+      distance:
+        b.distanceKm ??
+        estimateDistanceKm(
+          b.pickupLocation,
+          b.destination
+        )
+    };
+  };
+
+  const viewTransportModal =
+    viewingTransport &&
+    typeof document !== 'undefined'
+      ? createPortal(
+          (() => {
+            const b = viewingTransport;
+            const st = getTransportState(b);
+
+            return (
+              <div
+                className="fixed inset-0 w-screen h-screen overflow-y-auto bg-black/60 backdrop-blur-sm"
+                style={{ zIndex: 999998 }}
+                dir={isRTL ? 'rtl' : 'ltr'}
+                onMouseDown={(e) => {
+                  if (e.target === e.currentTarget) {
+                    setViewingTransport(null);
+                  }
+                }}
+              >
+                <div className="min-h-screen w-full flex items-center justify-center p-4 sm:p-6">
+                  <div
+                    className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-[#DDE8DD] max-h-[94vh] overflow-y-auto"
+                    onMouseDown={(e) => e.stopPropagation()}
+                  >
+                    <div className="p-6 sm:p-8">
+                      <div className="flex items-start justify-between gap-4 pb-5 mb-5 border-b border-[#DDE8DD]">
+                        <div className="min-w-0">
+                          <h3 className="text-xl font-extrabold text-[#1F2933] leading-7 break-words">
+                            🌾 {b.cropCargo} ({b.quantityTons}{' '}
+                            {language === 'en' ? 'Tons' : 'ٹن'})
+                          </h3>
+
+                          <p className="text-sm text-[#5F6B63] mt-1.5 leading-6">
+                            {tu.details}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setViewingTransport(null)}
+                          className="shrink-0 p-2 rounded-xl hover:bg-[#F1F5F1]"
+                        >
+                          <X className="w-5 h-5 text-[#5F6B63]" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3 mb-5">
+                        <span className="text-sm font-bold text-[#2E7D32]" dir="ltr">
+                          Rs. {st.budget.toLocaleString()}
+                        </span>
+
+                        <span
+                          className={`text-xs font-bold px-3 py-1 rounded-full ${
+                            st.isClosed
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-[#E8F5E9] text-[#2E7D32]'
+                          }`}
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">📍 {tu.pickup}</p>
+                          <p className="font-bold text-[#1F2933] break-words">{b.pickupLocation}</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">🏁 {tu.destination}</p>
+                          <p className="font-bold text-[#1F2933] break-words">{b.destination}</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">⚖️ {tu.weight}</p>
+                          <p className="font-bold text-[#1F2933]" dir="ltr">{b.quantityTons}</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">🛣️ {tu.distance}</p>
+                          <p className="font-bold text-[#1F2933]" dir="ltr">{st.distance} km</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">🚚 {tu.vehicle}</p>
+                          <p className="font-bold text-[#1F2933] break-words">{vehicleLabel(b.vehicleRequirement)}</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">📅 {tu.scheduled}</p>
+                          <p className="font-bold text-[#1F2933] break-words">{formatScheduled(b)}</p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">📞 {tu.contact}</p>
+                          <p className="font-bold text-[#1F2933]" dir="ltr">
+                            {b.requesterName} • {b.phone}
+                          </p>
+                        </div>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAF7] border border-[#DDE8DD]">
+                          <p className="text-xs text-[#5F6B63] mb-1">🗓️ {tu.posted}</p>
+                          <p className="font-bold text-[#1F2933]">{formatPosted(b)}</p>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 p-4 rounded-2xl bg-[#E8F5E9]/60 border border-[#DDE8DD]">
+                        <p className="text-sm font-bold text-[#1F2933] mb-2">
+                          👨‍✈️ {tu.drivers}:{' '}
+                          <span dir="ltr">{st.accepted} / {st.needed}</span>
+                        </p>
+
+                        {(b.drivers || []).length === 0 ? (
+                          <p className="text-xs text-[#5F6B63]">{tu.noDrivers}</p>
+                        ) : (
+                          <div className="space-y-1.5">
+                            <p className="text-xs font-semibold text-[#5F6B63]">
+                              {tu.acceptedDrivers}
+                            </p>
+                            {(b.drivers || []).map((d) => (
+                              <p key={d.driverId} className="text-xs text-[#1F2933]">
+                                🚛 <strong>{d.driverName}</strong>
+                                {d.phone ? (
+                                  <span dir="ltr"> • {d.phone}</span>
+                                ) : null}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row justify-end gap-3 pt-5 mt-5 border-t border-[#DDE8DD]">
+                        <button
+                          type="button"
+                          onClick={() => setViewingTransport(null)}
+                          className="px-6 py-3 rounded-xl border border-[#DDE8DD] text-sm font-bold text-[#5F6B63]"
+                        >
+                          {ui.close}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => openEditTransport(b)}
+                          className="px-6 py-3 rounded-xl bg-[#2E7D32] text-white text-sm font-bold flex items-center justify-center gap-2"
+                        >
+                          <Pencil className="w-4 h-4" />
+                          {ui.editJob}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => deleteTransport(b)}
+                          className="px-6 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold flex items-center justify-center gap-2"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          {ui.deleteJob}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })(),
+          document.body
+        )
+      : null;
+
+  /* ============================================================
      PAGE
      ============================================================ */
 
@@ -1804,9 +2403,7 @@ export const LandownerHub: React.FC = () => {
 
             <button
               type="button"
-              onClick={() =>
-                setTransportModalOpen(true)
-              }
+              onClick={openCreateTransportModal}
               className="flex-1 sm:flex-none px-5 py-2.5 rounded-2xl bg-white border border-[#DDE8DD] hover:bg-[#F8FAF7] text-[#1F2933] font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition"
             >
               <Truck className="w-4 h-4 text-[#2E7D32]" />
@@ -1998,6 +2595,15 @@ export const LandownerHub: React.FC = () => {
                             language
                           )}
                         </span>
+
+                        {job.phone && (
+                          <span
+                            className="text-[#5F6B63] sm:col-span-2 break-words leading-6"
+                            dir="ltr"
+                          >
+                            📞 {job.phone}
+                          </span>
+                        )}
                       </div>
 
                       {job.originalLanguage && (
@@ -2058,152 +2664,363 @@ export const LandownerHub: React.FC = () => {
         </div>
 
         {/* ========================================================
-            TRANSPORT MODAL
+            TRANSPORT REQUESTS
             ======================================================== */}
 
-        {transportModalOpen && (
-          <div
-            className="fixed inset-0 z-[99990] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
-            dir={isRTL ? 'rtl' : 'ltr'}
-          >
-            <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-[#DDE8DD] space-y-4 max-h-[92vh] overflow-y-auto">
+        <div className="glass-card rounded-3xl p-6 border border-[#DDE8DD] bg-white space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#DDE8DD]">
+            <Truck className="w-5 h-5 text-[#2E7D32]" />
 
-              <div className="flex items-start justify-between gap-4 pb-3 border-b border-[#DDE8DD]">
-
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold text-[#1F2933] leading-7">
-                    {t.bookTransport}
-                  </h3>
-
-                  <p className="text-xs text-[#5F6B63] mt-1 leading-6">
-                    {ui.dispatchTransportSubtitle}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setTransportModalOpen(false)
-                  }
-                  className="shrink-0 p-2"
-                >
-                  <X className="w-5 h-5 text-[#5F6B63]" />
-                </button>
-              </div>
-
-              {transportSuccess && (
-                <div className="p-3.5 rounded-xl bg-[#E8F5E9] text-[#2E7D32] text-xs font-bold border border-[#4CAF50] leading-6">
-                  ✓ Transport request dispatched to nearby drivers!
-                </div>
-              )}
-
-              <form
-                onSubmit={handleBookTransport}
-                className="space-y-4"
-              >
-
-                <div>
-                  <label className="block text-xs font-bold text-[#1F2933] mb-2">
-                    Pickup Location (Farm Gate)
-                  </label>
-
-                  <input
-                    type="text"
-                    required
-                    value={pickupLocation}
-                    onChange={(e) =>
-                      setPickupLocation(
-                        e.target.value
-                      )
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#1F2933] mb-2">
-                    Destination Mandi / Mill
-                  </label>
-
-                  <input
-                    type="text"
-                    required
-                    value={deliveryLocation}
-                    onChange={(e) =>
-                      setDeliveryLocation(
-                        e.target.value
-                      )
-                    }
-                    className={inputClass}
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#1F2933] mb-2">
-                      Crop Type
-                    </label>
-
-                    <input
-                      type="text"
-                      required
-                      value={cropType}
-                      onChange={(e) =>
-                        setCropType(
-                          e.target.value
-                        )
-                      }
-                      className={inputClass}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#1F2933] mb-2">
-                      Weight (Tons)
-                    </label>
-
-                    <input
-                      type="number"
-                      min="0.5"
-                      step="0.5"
-                      required
-                      value={weightTons}
-                      onChange={(e) =>
-                        setWeightTons(
-                          Number(
-                            e.target.value
-                          )
-                        )
-                      }
-                      dir="ltr"
-                      className={numericInputClass}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTransportModalOpen(false)
-                    }
-                    className="px-5 py-2.5 rounded-xl border border-[#DDE8DD] text-sm text-[#5F6B63]"
-                  >
-                    {t.cancel}
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-sm shadow-md"
-                  >
-                    {ui.dispatchBooking}
-                  </button>
-                </div>
-              </form>
-            </div>
+            <h3 className="text-lg font-bold text-[#1F2933]">
+              {tu.transportPostings}
+            </h3>
           </div>
-        )}
+
+          {transports.length === 0 ? (
+            <div className="p-8 text-center text-xs text-[#5F6B63] leading-6">
+              {tu.noTransport}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {transports.map((b) => {
+                const st = getTransportState(b);
+
+                return (
+                  <div
+                    key={b.id}
+                    className="p-5 rounded-2xl border border-[#DDE8DD] bg-[#F8FAF7] space-y-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 space-y-1">
+                        <span className="inline-block text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#2E7D32]">
+                          🌾 {b.cropCargo} ({b.quantityTons}{' '}
+                          {language === 'en' ? 'Tons' : 'ٹن'})
+                        </span>
+
+                        <p className="text-sm font-extrabold text-[#2E7D32]" dir="ltr">
+                          Rs. {st.budget.toLocaleString()}
+                        </p>
+                      </div>
+
+                      <span
+                        className={`shrink-0 text-xs font-bold px-3 py-1 rounded-full ${
+                          st.isClosed
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-[#E8F5E9] text-[#2E7D32]'
+                        }`}
+                      >
+                        {st.label}
+                      </span>
+                    </div>
+
+                    <div className="text-xs space-y-1 text-[#5F6B63] leading-6">
+                      <p>
+                        📍 <strong className="text-[#1F2933] break-words">{b.pickupLocation}</strong>
+                      </p>
+                      <p>
+                        🏁 <strong className="text-[#1F2933] break-words">{b.destination}</strong>
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-[#5F6B63] leading-6">
+                      <span>
+                        🛣️ {tu.distance}: <strong dir="ltr">{st.distance} km</strong>
+                      </span>
+
+                      <span>
+                        📅 {tu.scheduled}: <strong>{formatScheduled(b)}</strong>
+                      </span>
+
+                      <span className="break-words">🚚 {vehicleLabel(b.vehicleRequirement)}</span>
+
+                      <span>
+                        👨‍✈️ {tu.drivers}:{' '}
+                        <strong dir="ltr">{st.accepted}</strong> /{' '}
+                        <strong dir="ltr">{st.needed}</strong>
+                      </span>
+
+                      <span className="sm:col-span-2" dir="ltr">
+                        📞 {b.phone}
+                      </span>
+
+                      <span className="sm:col-span-2 text-[#7A857D]">
+                        {tu.by} {b.requesterName}
+                        {formatPosted(b) ? ` • ${tu.posted} ${formatPosted(b)}` : ''}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 pt-3 border-t border-[#DDE8DD]">
+                      <button
+                        type="button"
+                        onClick={() => setViewingTransport(b)}
+                        className="flex-1 min-w-[90px] px-3 py-2.5 rounded-xl bg-white border border-[#DDE8DD] hover:bg-[#E8F5E9] text-[#1F2933] text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <Eye className="w-3.5 h-3.5 text-[#2E7D32]" />
+                        {ui.viewJob}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => openEditTransport(b)}
+                        className="flex-1 min-w-[90px] px-3 py-2.5 rounded-xl bg-white border border-[#DDE8DD] hover:bg-[#E8F5E9] text-[#1F2933] text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <Pencil className="w-3.5 h-3.5 text-[#2E7D32]" />
+                        {ui.editJob}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => deleteTransport(b)}
+                        className="flex-1 min-w-[90px] px-3 py-2.5 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-600 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        {ui.deleteJob}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* ========================================================
+            TRANSPORT MODAL (create + edit) - portal, above navbar
+            ======================================================== */}
+
+        {transportModalOpen &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              className="fixed inset-0 w-screen h-screen overflow-y-auto bg-black/60 backdrop-blur-sm"
+              style={{ zIndex: 999999 }}
+              dir={isRTL ? 'rtl' : 'ltr'}
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) closeTransportModal();
+              }}
+            >
+              <div className="min-h-screen w-full flex items-center justify-center p-3 sm:p-4">
+                <div
+                  className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#DDE8DD] p-4 sm:p-5 space-y-3 max-h-[88vh] overflow-y-auto"
+                  onMouseDown={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-start justify-between gap-3 pb-2 border-b border-[#DDE8DD]">
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-[#1F2933] leading-6">
+                        {editingTransportId ? tu.editTransport : t.bookTransport}
+                      </h3>
+                      <p className="text-[11px] text-[#5F6B63] leading-5">
+                        {ui.dispatchTransportSubtitle}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={closeTransportModal}
+                      className="shrink-0 p-1.5"
+                    >
+                      <X className="w-5 h-5 text-[#5F6B63]" />
+                    </button>
+                  </div>
+
+                  {transportSuccess && (
+                    <div className="p-2.5 rounded-lg bg-[#E8F5E9] text-[#2E7D32] text-xs font-bold border border-[#4CAF50] leading-5">
+                      {transportSuccess}
+                    </div>
+                  )}
+
+                  {transportError && (
+                    <div className="p-2.5 rounded-lg bg-red-50 text-red-700 text-xs font-bold border border-red-200 leading-5">
+                      {transportError}
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSaveTransport} className="space-y-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.pickup}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={pickupLocation}
+                        placeholder={tu.pickupPh}
+                        onChange={(e) => setPickupLocation(e.target.value)}
+                        className={compactInputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.destination}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={deliveryLocation}
+                        placeholder={tu.destinationPh}
+                        onChange={(e) => setDeliveryLocation(e.target.value)}
+                        className={compactInputClass}
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.crop}
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={cropType}
+                        placeholder={tu.cropPh}
+                        onChange={(e) => setCropType(e.target.value)}
+                        className={compactInputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.weight}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        step="any"
+                        value={weightTons}
+                        placeholder={tu.weightPh}
+                        onChange={(e) => setWeightTons(e.target.value === '' ? '' : Number(e.target.value))}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.budget}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        step="any"
+                        value={budgetPkr}
+                        placeholder={tu.budgetPh}
+                        onChange={(e) => setBudgetPkr(e.target.value === '' ? '' : Number(e.target.value))}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.driversNeeded}
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min="1"
+                        step="1"
+                        value={driversNeeded}
+                        placeholder={tu.driversPh}
+                        onChange={(e) => setDriversNeeded(e.target.value === '' ? '' : Number(e.target.value))}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    </div>
+
+                    <p className="text-[10px] text-[#7A857D] leading-4 -mt-1">
+                      {tu.autoCloseHint}
+                    </p>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                          {tu.vehicle}
+                        </label>
+                        <select
+                          required
+                          value={vehicleType}
+                          onChange={(e) => setVehicleType(e.target.value)}
+                          className={compactInputClass}
+                        >
+                          <option value="" disabled>
+                            {tu.selectVehicle}
+                          </option>
+                          {VEHICLE_OPTIONS.map((v) => (
+                            <option key={v} value={v}>
+                              {vehicleLabel(v)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.contact}
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={contactPhone}
+                        placeholder={tu.phonePh}
+                        onChange={(e) => setContactPhone(e.target.value)}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.pickupDate}
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={pickupDate}
+                        onChange={(e) => setPickupDate(e.target.value)}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#1F2933] mb-1">
+                        {tu.pickupTime}
+                      </label>
+                      <input
+                        type="time"
+                        value={pickupTime}
+                        onChange={(e) => setPickupTime(e.target.value)}
+                        dir="ltr"
+                        className={compactInputClass}
+                      />
+                    </div>
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={closeTransportModal}
+                        className="px-4 py-2 rounded-xl border border-[#DDE8DD] text-sm text-[#5F6B63]"
+                      >
+                        {t.cancel}
+                      </button>
+
+                      <button
+                        type="submit"
+                        className="px-5 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-sm shadow-md"
+                      >
+                        {editingTransportId ? tu.updateTransport : ui.dispatchBooking}
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>,
+            document.body
+          )}
 
         {/* ========================================================
             ADD LAND MODAL
@@ -2331,6 +3148,7 @@ export const LandownerHub: React.FC = () => {
 
       {hireFarmersModal}
       {viewJobModal}
+      {viewTransportModal}
     </>
   );
 };

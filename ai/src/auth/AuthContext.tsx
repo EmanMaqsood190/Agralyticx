@@ -41,6 +41,8 @@ interface AuthContextType {
   language: LanguageCode;
   gender: Gender;
   avatar?: string;
+  province?: string;
+  location?: string;
 }) => Promise<{
     success: boolean;
     error?: string;
@@ -149,6 +151,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   language: LanguageCode;
   gender: Gender;
   avatar?: string;
+  province?: string;
+  location?: string;
 }): Promise<{
     success: boolean;
     error?: string;

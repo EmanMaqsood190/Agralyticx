@@ -9,7 +9,6 @@ import {
   MessageSquare, 
   CheckCircle, 
   AlertCircle,
-  Mail,
   X
 } from 'lucide-react';
 import { useLanguage } from '../../i18n/LanguageContext';
@@ -18,16 +17,12 @@ import { db } from '../../services/db';
 import { CompanyProfile } from '../../types';
 import { AudioButton } from '../../components/common/AudioButton';
 
-const API_BASE = 'http://localhost:5000/api';
-
 export const CompanyDirectory: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
 
   const [companies, setCompanies] = useState<CompanyProfile[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCompany, setSelectedCompany] = useState<CompanyProfile | null>(null);
   const [messageText, setMessageText] = useState('');
@@ -35,40 +30,9 @@ export const CompanyDirectory: React.FC = () => {
   const [sendSuccess, setSendSuccess] = useState<string | null>(null);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
-  // ============================================================
-  // LOAD COMPANIES FROM MONGODB
-  // ============================================================
-
-  const loadCompanies = async () => {
-    try {
-      setLoading(true);
-      setLoadError(null);
-
-      const response = await fetch(`${API_BASE}/companies`);
-
-      if (!response.ok) {
-        throw new Error('Failed to load companies.');
-      }
-
-      const data = await response.json();
-
-      setCompanies(Array.isArray(data) ? data : []);
-    } catch (error) {
-      console.error('Failed to load companies from MongoDB:', error);
-
-      // Fall back to any locally cached companies so the page
-      // still renders something instead of going blank.
-      setCompanies(db.getAllCompanies());
-      setLoadError(
-        'Could not reach the server — showing cached data.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    loadCompanies();
+    const all = db.getAllCompanies();
+    setCompanies(all);
   }, []);
 
   const handleOpenContact = (comp: CompanyProfile) => {
@@ -77,23 +41,6 @@ export const CompanyDirectory: React.FC = () => {
     setSendSuccess(null);
     setErrorNotice(null);
     setModalOpen(true);
-  };
-
-  // ============================================================
-  // CONTACT VIA GMAIL
-  // ============================================================
-
-  const openGmailCompose = (email?: string | null) => {
-    if (!email || !email.trim()) {
-      alert('This company has not provided a work email yet.');
-      return;
-    }
-
-    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-      email.trim()
-    )}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleSendMessage = (e: React.FormEvent) => {
@@ -120,12 +67,10 @@ export const CompanyDirectory: React.FC = () => {
   };
 
   const filtered = companies.filter((c) => {
-    const term = searchTerm.toLowerCase();
-
     return (
-      (c.companyName || '').toLowerCase().includes(term) ||
-      (c.specialization || c.industry || '').toLowerCase().includes(term) ||
-      (c.city || c.location || '').toLowerCase().includes(term)
+      c.companyName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.specialization.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.city.toLowerCase().includes(searchTerm.toLowerCase())
     );
   });
 
@@ -161,30 +106,9 @@ export const CompanyDirectory: React.FC = () => {
         />
       </div>
 
-      {loadError && (
-        <div className="p-3.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold border border-amber-200">
-          {loadError}
-        </div>
-      )}
-
       {/* Companies Listing Grid */}
       <div className="space-y-4">
-        {loading && companies.length === 0 && (
-          <div className="text-center py-10 text-sm font-semibold text-[#5F6B63]">
-            Loading companies...
-          </div>
-        )}
-
-        {!loading && filtered.length === 0 && (
-          <div className="text-center py-10 text-sm text-[#5F6B63]">
-            No companies found.
-          </div>
-        )}
-
-        {filtered.map((c) => {
-          const workEmail = c.workEmail || c.email || '';
-
-          return (
+        {filtered.map((c) => (
           <div
             key={c.userId}
             className="glass-card rounded-3xl p-6 sm:p-8 border border-[#DDE8DD] hover:border-[#4CAF50] bg-white shadow-sm transition-all space-y-4"
@@ -192,52 +116,29 @@ export const CompanyDirectory: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DDE8DD]">
               <div className="space-y-1">
                 <span className="text-xs font-bold uppercase px-2.5 py-0.5 rounded-full bg-[#E8F5E9] text-[#2E7D32]">
-                  {c.specialization || c.industry}
+                  {c.specialization}
                 </span>
                 <h3 className="text-2xl font-extrabold text-[#1F2933]">
                   {c.companyName}
                 </h3>
                 <p className="text-xs text-[#5F6B63] flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-[#2E7D32]" />
-                  <span>{c.city || c.location}</span>
+                  <span>{c.city}</span>
                 </p>
-                {workEmail && (
-                  <p className="text-xs text-[#5F6B63] flex items-center gap-1">
-                    <Mail className="w-3.5 h-3.5 text-[#2E7D32]" />
-                    <span>{workEmail}</span>
-                  </p>
-                )}
               </div>
 
-              <div className="flex gap-2 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => openGmailCompose(workEmail)}
-                  disabled={!workEmail}
-                  title={
-                    workEmail
-                      ? `Email ${c.companyName}`
-                      : 'No work email on file'
-                  }
-                  className="flex-1 sm:flex-none px-5 py-2.5 rounded-2xl border border-[#DDE8DD] text-[#2E7D32] font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2 hover:border-[#4CAF50] disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  <Mail className="w-4 h-4" />
-                  <span>Email</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleOpenContact(c)}
-                  className="flex-1 sm:flex-none px-6 py-2.5 rounded-2xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 w-fit"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>{t.contactCompany}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => handleOpenContact(c)}
+                className="px-6 py-2.5 rounded-2xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-sm shadow-md transition-all flex items-center gap-2 w-fit"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>{t.contactCompany}</span>
+              </button>
             </div>
 
             <p className="text-sm text-[#1F2933] leading-relaxed">
-              {c.description || c.companyDescription}
+              {c.description}
             </p>
 
             {/* Current Needs & Challenges */}
@@ -245,7 +146,7 @@ export const CompanyDirectory: React.FC = () => {
               <div className="bg-[#F8FAF7] p-4 rounded-2xl border border-[#DDE8DD] space-y-2">
                 <span className="font-bold text-[#1F2933] uppercase">{t.agriculturalNeeds}:</span>
                 <ul className="list-disc list-inside text-[#5F6B63] space-y-1">
-                  {(c.currentNeeds || []).map((n, i) => (
+                  {c.currentNeeds.map((n, i) => (
                     <li key={i}>{n}</li>
                   ))}
                 </ul>
@@ -254,15 +155,14 @@ export const CompanyDirectory: React.FC = () => {
               <div className="bg-[#F8FAF7] p-4 rounded-2xl border border-[#DDE8DD] space-y-2">
                 <span className="font-bold text-[#1F2933] uppercase">Opportunities:</span>
                 <ul className="list-disc list-inside text-[#2E7D32] font-medium space-y-1">
-                  {(c.opportunities || []).map((o, i) => (
+                  {c.opportunities.map((o, i) => (
                     <li key={i}>{o}</li>
                   ))}
                 </ul>
               </div>
             </div>
           </div>
-          );
-        })}
+        ))}
       </div>
 
       {/* 1-to-1 Contact Modal with Anti-Spam protection */}
