@@ -21,22 +21,45 @@ export type FundingOption =
 export interface ResearchStudent {
   userId: string;
 
+  // ============================================================
+  // BASIC INFORMATION
+  // ============================================================
+
   name?: string;
 
   email?: string;
+
   workEmail?: string;
+
   phone?: string;
 
   university?: string;
+
+  // ============================================================
+  // STUDY INFORMATION
+  // ============================================================
+
+  studyLevel?: string;
+
+  // Legacy compatibility
   degree?: string;
+
   fieldOfStudy?: string;
+
   semester?: string;
 
-  researchArea?: string;
-  researchTopic?: string;
-  projectTitle?: string;
+  // ============================================================
+  // RESEARCH INFORMATION
+  // ============================================================
 
-  skills?: string[];
+  researchInterest?: string;
+
+  // Legacy compatibility
+  researchArea?: string;
+
+  researchTopic?: string;
+
+  projectTitle?: string;
 
   researchInterests?: string | string[];
 
@@ -46,17 +69,55 @@ export interface ResearchStudent {
 
   researchKeywords?: string[];
 
+  // ============================================================
+  // SKILLS
+  // ============================================================
+
+  skills?: string[];
+
+  // ============================================================
+  // EXPERIENCE / PREVIOUS RESEARCH
+  // ============================================================
+
+  pastWorkExperience?: string;
+
+  pastResearch?: string;
+
+  // ============================================================
+  // RESEARCH FUNDING PREFERENCE
+  // ============================================================
+
+  researchPreference?:
+    | 'free'
+    | 'stipend'
+    | '';
+
+  // Legacy compatibility
   fundingPreference?: FundingOption;
 
+  // ============================================================
+  // LEGACY PROFILE INFORMATION
+  // ============================================================
+
   description?: string;
+
   bio?: string;
 
   portfolioUrl?: string;
 
   availableForCollaboration?: boolean;
 
+  // ============================================================
+  // TIMESTAMPS
+  // ============================================================
+
   createdAt?: string;
+
   updatedAt?: string;
+
+  // ============================================================
+  // MATCHING
+  // ============================================================
 
   matchScore?: number;
 }

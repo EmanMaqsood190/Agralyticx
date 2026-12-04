@@ -16,33 +16,20 @@ export const StudentDashboard: React.FC = () => {
 
   const primaryActions = [
     {
-      title: t.studentRepository,
-      desc: 'Browse researcher projects, findings, and academic profiles across Pakistan.',
-      icon: <FolderGit2 className="w-8 h-8 text-[#2E7D32]" />,
-      path: '/student-research/repository',
-      tag: 'Research Directory'
-    },
+  title: t.createResearchProfile,
+  desc: 'Showcase your skills, university, and agricultural research publications.',
+  icon: <UserCheck className="w-8 h-8 text-[#2E7D32]" />,
+  path: '/student-research/repository?createProfile=true',
+  tag: 'My Profile'
+},
     {
       title: t.companyDirectory,
       desc: 'Connect with agribusiness companies and discover industry challenges.',
       icon: <Building2 className="w-8 h-8 text-[#2E7D32]" />,
       path: '/student-research/companies',
       tag: 'Industry Linkages'
-    },
-    {
-      title: t.opportunitiesAndGrants,
-      desc: 'Apply for HEC/PARC research fellowships, internships, and field trial grants.',
-      icon: <Award className="w-8 h-8 text-[#2E7D32]" />,
-      path: '/student-research/opportunities',
-      tag: 'Funding & Grants'
-    },
-    {
-      title: t.createResearchProfile,
-      desc: 'Showcase your skills, university, and agricultural research publications.',
-      icon: <UserCheck className="w-8 h-8 text-[#2E7D32]" />,
-      path: '/student-research/repository',
-      tag: 'My Profile'
     }
+    
   ];
 
   return (

@@ -190,22 +190,6 @@ export const FarmerDashboard: React.FC = () => {
 
       </div>
 
-      {/* Hourly Wage Context Banner */}
-      <div className="bg-[#E8F5E9]/60 rounded-2xl p-4 border border-[#DDE8DD] flex items-center justify-between text-xs sm:text-sm text-[#2E7D32] font-semibold">
-
-        <span>
-          💡 {t.farmerHourlyRate}
-        </span>
-
-        <Link
-          to="/farmer/market-rates"
-          className="underline hover:text-[#1b4d1f]"
-        >
-          {t.marketRates} →
-        </Link>
-
-      </div>
-
       </div>
 
     </div>

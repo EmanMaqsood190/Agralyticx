@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   CloudSun, 
@@ -24,10 +24,17 @@ export const WeatherPage: React.FC = () => {
   const [selectedCity, setSelectedCity] = useState<string>('Lahore');
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [gpsError, setGpsError] = useState<string>('');
+
+  // Every request gets a number. If a newer request has started,
+  // the older one is ignored so it can't overwrite the latest result.
+  const latestRequest = useRef(0);
 
   const fetchWeather = async (city: string) => {
+    const id = ++latestRequest.current;
     setIsLoading(true);
     const data = await weatherService.getLiveWeather(city);
+    if (id !== latestRequest.current) return; // old request, ignore
     setWeather(data);
     setIsLoading(false);
   };
@@ -36,24 +43,52 @@ export const WeatherPage: React.FC = () => {
     fetchWeather(selectedCity);
   }, [selectedCity]);
 
-  const handleUseGps = () => {
-    if (navigator.geolocation) {
-      setIsLoading(true);
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          const data = await weatherService.getLiveWeather('Custom Location', {
-            lat: latitude,
-            lon: longitude
-          });
-          setWeather(data);
-          setIsLoading(false);
-        },
-        () => {
-          fetchWeather(selectedCity);
-        }
-      );
+  const showLocationWeather = async (lat: number, lon: number, id: number) => {
+    const data = await weatherService.getLiveWeather('Your Location', { lat, lon });
+    if (id !== latestRequest.current) return; // old request, ignore
+    setWeather(data);
+    setIsLoading(false);
+  };
+
+  const loadIpLocation = async (id: number) => {
+    try {
+      const res = await fetch('https://ipwho.is/');
+      const ip = await res.json();
+      if (!ip.success) throw new Error('IP lookup failed');
+      await showLocationWeather(ip.latitude, ip.longitude, id);
+    } catch {
+      if (id !== latestRequest.current) return;
+      setGpsError('Could not find your location. Please choose your city from the list.');
+      setIsLoading(false);
     }
+  };
+
+  const handleUseGps = () => {
+    setGpsError('');
+    const id = ++latestRequest.current;
+    setIsLoading(true);
+
+    if (!('geolocation' in navigator)) {
+      loadIpLocation(id);
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        showLocationWeather(position.coords.latitude, position.coords.longitude, id);
+      },
+      (err) => {
+        if (err.code === err.PERMISSION_DENIED) {
+          if (id !== latestRequest.current) return;
+          setIsLoading(false);
+          setGpsError('Location permission was denied. Click the lock icon in the address bar, set Location to Allow, then try again.');
+          return;
+        }
+        // Device could not find its position: use approximate location instead
+        loadIpLocation(id);
+      },
+      { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
+    );
   };
 
   const weatherSpeech = weather
@@ -105,6 +140,12 @@ export const WeatherPage: React.FC = () => {
           <span>{t.useMyLocation}</span>
         </button>
       </div>
+
+      {gpsError && (
+        <p className="text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-2xl px-4 py-2.5">
+          {gpsError}
+        </p>
+      )}
 
       {isLoading || !weather ? (
         <div className="glass-card p-12 text-center rounded-3xl border border-[#DDE8DD]">

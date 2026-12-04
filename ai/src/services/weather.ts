@@ -20,7 +20,7 @@ class WeatherService {
     const coords = customCoords || PAKISTANI_CITIES[cityName] || PAKISTANI_CITIES['Lahore'];
 
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKarachi`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
       const res = await fetch(url);
       if (!res.ok) throw new Error('Weather API request failed');
 
@@ -68,9 +68,23 @@ class WeatherService {
           : 'موسم ٹھیک اے: نہری پانی تے بیجائی لئی چنگا ویلا اے۔'
       };
 
+      // For GPS locations, look up the real place name from the coordinates
+      let displayName = cityName;
+      if (customCoords) {
+        try {
+          const geo = await fetch(
+            `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.lat}&longitude=${coords.lon}&localityLanguage=en`
+          );
+          const g = await geo.json();
+          displayName = g.city || g.locality || g.principalSubdivision || 'Your Location';
+        } catch {
+          displayName = 'Your Location';
+        }
+      }
+
       return {
-        city: cityName,
-        district: PAKISTANI_CITIES[cityName]?.district || cityName,
+        city: displayName,
+        district: PAKISTANI_CITIES[cityName]?.district || displayName,
         temperature: temp,
         feelsLike: Math.round(current.apparent_temperature),
         humidity,

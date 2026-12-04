@@ -234,22 +234,55 @@ export interface FarmerJob {
    TRANSPORT
    ============================================================ */
 
+export type TransportStatus =
+  | 'Pending'
+  | 'Closed'
+  | 'Accepted'
+  | 'In Transit'
+  | 'Delivered'
+  | 'Cancelled';
+
+export interface TransportDriver {
+  driverId: string;
+  driverName: string;
+  phone?: string;
+  acceptedAt: string;
+}
+
 export interface TransportBooking {
   id: string;
-  farmerId?: string;
-  farmerName?: string;
-  transporterId?: string;
-  transporterName?: string;
-  pickupLocation?: string;
-  deliveryLocation?: string;
-  pickupDate?: string;
-  pickupTime?: string;
-  vehicleType?: string;
-  loadType?: string;
-  loadWeight?: number;
-  status?: string;
-  price?: number;
-  notes?: string;
+
+  /* who posted the request (landowner / farmer) */
+  requesterId?: string;
+  requesterName?: string;
+  requesterRole?: string;
+  phone?: string;
+
+  /* trip details */
+  cropCargo?: string;
+  quantityTons?: number;
+  pickupLocation: string;
+  destination: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  vehicleRequirement?: string;
+  distanceKm?: number;
+
+  /* money */
+  budgetPkr?: number;
+  estimatedCostPkr?: number;
+
+  /* drivers: how many are needed + who accepted */
+  driversNeeded?: number;
+  drivers?: TransportDriver[];
+
+  /* status: 'Pending' = open, 'Closed' = driver limit reached */
+  status: TransportStatus;
+
+  /* legacy single-driver fields (kept for old saved data) */
+  assignedTransporterId?: string;
+  assignedTransporterName?: string;
+
   createdAt: string;
   updatedAt?: string;
 }

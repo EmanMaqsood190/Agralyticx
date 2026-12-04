@@ -1,186 +1,148 @@
-import { MarketRateItem, FuelRateData } from '../types';
+// ai/src/services/market.ts  (REPLACE WHOLE FILE)
+// Live market data comes from the Agralyticx server (/api/market/*),
+// which reads the Punjab Govt AMIS website. No hardcoded prices here.
 
-export const CURRENT_FUEL_RATES: FuelRateData = {
-  dieselPrice: 284.42, // PKR per liter (High Speed Diesel for freight)
-  petrolPrice: 260.95,
-  cngPrice: 220.00,
-  city: 'Pakistan National Standard',
-  lastUpdated: new Date().toLocaleDateString('en-PK', { month: 'short', day: 'numeric', year: 'numeric' })
-};
+const API_BASE = 'http://localhost:5000/api';
 
-export const MANDI_RATES_DATABASE: MarketRateItem[] = [
-  {
-    id: 'rate_wheat_lhr',
-    cropKey: 'wheat',
-    name: {
-      en: 'Wheat (Grade 1 Grain)',
-      ur: 'گندم (درجہ اول)',
-      pa: 'کنک (درجہ اول)'
-    },
-    category: 'Grains & Cereals',
-    city: 'Lahore',
-    mandiName: 'Badami Bagh Grain Mandi',
-    minPrice: 3850,
-    maxPrice: 4050,
-    modalPrice: 3950,
-    unit: '40 kg (Maund)',
-    priceChange: +1.8,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 3820 },
-      { date: 'Day -5', price: 3850 },
-      { date: 'Day -4', price: 3890 },
-      { date: 'Day -3', price: 3900 },
-      { date: 'Day -2', price: 3920 },
-      { date: 'Yesterday', price: 3930 },
-      { date: 'Today', price: 3950 }
-    ]
-  },
-  {
-    id: 'rate_wheat_mul',
-    cropKey: 'wheat',
-    name: {
-      en: 'Wheat (Grade 1 Grain)',
-      ur: 'گندم (درجہ اول)',
-      pa: 'کنک (درجہ اول)'
-    },
-    category: 'Grains & Cereals',
-    city: 'Multan',
-    mandiName: 'Ghalla Mandi Multan',
-    minPrice: 3800,
-    maxPrice: 3980,
-    modalPrice: 3900,
-    unit: '40 kg (Maund)',
-    priceChange: +0.5,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 3800 },
-      { date: 'Day -5', price: 3820 },
-      { date: 'Day -4', price: 3840 },
-      { date: 'Day -3', price: 3880 },
-      { date: 'Day -2', price: 3890 },
-      { date: 'Yesterday', price: 3900 },
-      { date: 'Today', price: 3900 }
-    ]
-  },
-  {
-    id: 'rate_rice_super_lhr',
-    cropKey: 'rice_basmati',
-    name: {
-      en: 'Super Basmati Rice (Paddy/Jhona)',
-      ur: 'سپر باسمتی چاول (دھان / جھونا)',
-      pa: 'سپر باسمتی چاول (جھونا)'
-    },
-    category: 'Grains & Cereals',
-    city: 'Gujranwala',
-    mandiName: 'Kamoke Rice Mandi (Hub of Basmati)',
-    minPrice: 4200,
-    maxPrice: 4600,
-    modalPrice: 4450,
-    unit: '40 kg (Maund)',
-    priceChange: +2.3,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 4300 },
-      { date: 'Day -5', price: 4350 },
-      { date: 'Day -4', price: 4380 },
-      { date: 'Day -3', price: 4400 },
-      { date: 'Day -2', price: 4420 },
-      { date: 'Yesterday', price: 4430 },
-      { date: 'Today', price: 4450 }
-    ]
-  },
-  {
-    id: 'rate_cotton_mul',
-    cropKey: 'cotton',
-    name: {
-      en: 'Cotton (Phutti / Raw Cotton)',
-      ur: 'کپاس (پھٹی)',
-      pa: 'کپاہ (پھٹی)'
-    },
-    category: 'Cash Crops & Fibres',
-    city: 'Bahawalpur',
-    mandiName: 'Yazman Cotton Mandi',
-    minPrice: 7800,
-    maxPrice: 8400,
-    modalPrice: 8150,
-    unit: '40 kg (Maund)',
-    priceChange: -1.2,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 8300 },
-      { date: 'Day -5', price: 8280 },
-      { date: 'Day -4', price: 8250 },
-      { date: 'Day -3', price: 8200 },
-      { date: 'Day -2', price: 8180 },
-      { date: 'Yesterday', price: 8160 },
-      { date: 'Today', price: 8150 }
-    ]
-  },
-  {
-    id: 'rate_corn_fsd',
-    cropKey: 'corn',
-    name: {
-      en: 'Corn / Maize (Hybrid Grain)',
-      ur: 'مکئی (ہائبرڈ اناج)',
-      pa: 'مکی (ہائبرڈ اناج)'
-    },
-    category: 'Grains & Feed',
-    city: 'Faisalabad',
-    mandiName: 'Dijkot Grain Market',
-    minPrice: 2450,
-    maxPrice: 2700,
-    modalPrice: 2580,
-    unit: '40 kg (Maund)',
-    priceChange: +0.8,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 2500 },
-      { date: 'Day -5', price: 2520 },
-      { date: 'Day -4', price: 2540 },
-      { date: 'Day -3', price: 2550 },
-      { date: 'Day -2', price: 2570 },
-      { date: 'Yesterday', price: 2575 },
-      { date: 'Today', price: 2580 }
-    ]
-  },
-  {
-    id: 'rate_sugarcane_sgd',
-    cropKey: 'sugarcane',
-    name: {
-      en: 'Sugarcane (Official Mill Support Rate)',
-      ur: 'گنا (سرکاری امدادی قیمت)',
-      pa: 'کماد / گنا (سرکاری ریٹ)'
-    },
-    category: 'Cash Crops',
-    city: 'Sargodha',
-    mandiName: 'Bhalwal Sugar Mill Gate',
-    minPrice: 425,
-    maxPrice: 460,
-    modalPrice: 450,
-    unit: '40 kg (Maund)',
-    priceChange: 0,
-    updatedAt: new Date().toISOString(),
-    historicalTrend: [
-      { date: 'Day -6', price: 450 },
-      { date: 'Day -5', price: 450 },
-      { date: 'Day -4', price: 450 },
-      { date: 'Day -3', price: 450 },
-      { date: 'Day -2', price: 450 },
-      { date: 'Yesterday', price: 450 },
-      { date: 'Today', price: 450 }
-    ]
-  }
-];
+export interface MarketRate {
+  id: number;
+  name: string;
+  category: 'Grains & Crops' | 'Vegetables' | 'Fruits';
+  unit: string;
+  minPrice: number;
+  maxPrice: number;
+  modalPrice: number;
+  rateDate?: string; // date AMIS published this rate (DD-MM-YYYY)
+  isOld?: boolean; // true = no rate today, this is the last known rate
+}
+
+export interface CityRates {
+  city: string;
+  supported: boolean;
+  message?: string;
+  source?: string;
+  ratesDate?: string | null; // date AMIS published these rates (DD-MM-YYYY)
+  fetchedAt?: string;
+  stale?: boolean; // true if AMIS was unreachable and we show the last good copy
+  items: MarketRate[];
+  unavailable: { id: number; name: string }[]; // no recent rate at all
+}
+
+export interface NearestCity {
+  city: string | null;
+  distanceKm?: number;
+  message?: string;
+}
 
 class MarketService {
-  public getAllRates(): MarketRateItem[] {
-    return MANDI_RATES_DATABASE;
+  public async getCities(): Promise<string[]> {
+    const res = await fetch(`${API_BASE}/market/cities`);
+    if (!res.ok) throw new Error('Could not load cities');
+    const data = await res.json();
+    return data.cities as string[];
   }
 
-  public getFuelRates(): FuelRateData {
-    return CURRENT_FUEL_RATES;
+  public async getNearestCity(lat: number, lon: number): Promise<NearestCity> {
+    const res = await fetch(`${API_BASE}/market/nearest?lat=${lat}&lon=${lon}`);
+    if (!res.ok) throw new Error('Could not find nearest city');
+    return (await res.json()) as NearestCity;
+  }
+
+  public async getRates(city: string): Promise<CityRates> {
+    const res = await fetch(
+      `${API_BASE}/market/rates?city=${encodeURIComponent(city)}`
+    );
+    if (!res.ok) throw new Error('Could not load market rates');
+    return (await res.json()) as CityRates;
   }
 }
 
 export const marketService = new MarketService();
+
+// ---------------------------------------------------------------------------
+// Urdu / Punjabi (Shahmukhi) names for AMIS commodities, cities and units.
+// Keys are AMIS commodity ids. Anything missing falls back to the English name.
+// ---------------------------------------------------------------------------
+
+type Lang = 'en' | 'ur' | 'pa';
+
+const CROP_UR: Record<number, string> = {
+  // Grains & crops
+  1: 'گندم', 3: 'باسمتی چاول سپر (نیا)', 4: 'چاول (اری)', 5: 'دھان باسمتی', 6: 'دھان (اری)',
+  7: 'چینی', 8: 'سفید چنا باریک', 9: 'کالا چنا باریک', 10: 'دال چنا (باریک)', 11: 'مونگ',
+  12: 'مونگ دال کوری', 13: 'ماش', 14: 'ماش دال (درآمدی) دھلی ہوئی', 15: 'مسور ثابت (مقامی)',
+  16: 'مسور دال (مقامی) باریک', 17: 'مکئی', 18: 'باجرہ', 19: 'جوار', 20: 'توریا',
+  29: 'لال مرچ ثابت (خشک)', 49: 'پھٹی (کپاس)', 50: 'بنولہ', 51: 'بنولہ کھل', 52: 'ہرا چارہ',
+  53: 'توڑی', 57: 'باسمتی چاول سپر (پرانا)', 58: 'باسمتی چاول (385)', 63: 'مونگ پھلی',
+  65: 'گڑ', 66: 'ماش دال (مقامی)', 67: 'سفید چنا (درآمدی) موٹا', 70: 'مسور ثابت (درآمدی)',
+  72: 'مسور دال (درآمدی) موٹی', 99: 'بیسن', 112: 'دھان کائنات', 113: 'چاول کائنات (نیا)',
+  116: 'سورج مکھی', 117: 'کینولا', 118: 'تل', 122: 'سرسوں کا بیج', 125: 'گنا',
+  127: 'شکر', 138: 'جو', 142: 'دال چنا (موٹی)', 143: 'ماش دال (درآمدی) بغیر دھلی',
+  144: 'کالا چنا موٹا', 145: 'چاول کائنات (پرانا)',
+  // Vegetables
+  21: 'آلو (تازہ)', 22: 'آلو (سٹور)', 23: 'پیاز', 24: 'لہسن (چائنہ)', 25: 'ادرک (چائنہ)',
+  26: 'ٹماٹر', 27: 'پالک', 28: 'بینگن', 30: 'بھنڈی', 31: 'کریلا', 32: 'ٹنڈا دیسی',
+  33: 'پیٹھا', 34: 'پھول گوبھی', 35: 'مٹر', 36: 'شلغم', 37: 'مولی', 38: 'گاجر',
+  64: 'بند گوبھی', 68: 'ادرک (تھائی)', 73: 'لہسن (مقامی)', 74: 'کھیرا', 84: 'ہری مرچ',
+  85: 'شملہ مرچ', 102: 'لوکی (کدو)', 103: 'گھیا توری', 105: 'میتھی', 106: 'مونگرے',
+  107: 'اروی', 108: 'ساگ سرسوں', 109: 'گاجر (چائنہ)', 114: 'دھنیا', 115: 'پودینہ',
+  123: 'ثابت ہلدی', 126: 'چھولیا', 129: 'ہرا پیاز', 130: 'بتھو', 134: 'آلو (شوگر فری)',
+  135: 'ٹنڈے', 136: 'چقندر', 137: 'سنگھاڑا',
+  // Fruits
+  39: 'سیب کالا کولو (پہاڑی)', 40: 'سیب (گولڈن)', 41: 'سیب (امری)', 42: 'کیلا (درجن)',
+  43: 'امرود', 44: 'مالٹا (100 عدد)', 45: 'کینو (100 عدد)', 46: 'انار (قندھاری)',
+  47: 'انگور (دیگر)', 48: 'آم (چونسہ)', 55: 'آم (دسہری)', 56: 'آم (سندھڑی)',
+  59: 'انار (بدانہ)', 60: 'مسمی (100 عدد)', 61: 'چکوترہ (100 عدد)', 62: 'آم (انور رٹول)',
+  75: 'خربوزہ', 76: 'تربوز', 77: 'سیب کالا کولو (مدنی)', 78: 'آم (مالدہ)', 79: 'لیچی',
+  80: 'سٹرابیری', 81: 'کھجور (اصیل)', 82: 'سیب (گچھا)', 83: 'لیموں (دیگر)', 86: 'لیموں (دیسی)',
+  87: 'لیموں (چائنہ)', 88: 'آڑو', 89: 'آڑو (سپیشل)', 90: 'آلو بخارا', 91: 'آم (سہارنی)',
+  92: 'آم (دیسی)', 93: 'خوبانی (پیلی)', 94: 'خوبانی (سفید)', 95: 'انار (دیسی)',
+  96: 'انگور (گولا)', 97: 'انگور (سندیخانی)', 98: 'ناشپاتی', 100: 'میٹھا خربوزہ',
+  101: 'میٹھا خربوزہ (شیریں)', 104: 'جامن', 110: 'جاپانی پھل', 111: 'شکر قندی', 119: 'بیر',
+  120: 'ناریل', 124: 'پپیتا', 128: 'فروٹر (100 عدد)', 140: 'لوکاٹ', 141: 'کھجور (ایرانی)',
+};
+
+// Punjabi (Shahmukhi) differs from Urdu for a few common crops; others reuse Urdu.
+const CROP_PA_OVERRIDE: Record<number, string> = {
+  1: 'کنک', 17: 'مکی', 49: 'پھٹی (کپاہ)', 125: 'کماد', 63: 'مونگ پھلی',
+};
+
+const CITY_UR: Record<string, string> = {
+  Lahore: 'لاہور', Faisalabad: 'فیصل آباد', Gujranwala: 'گوجرانوالہ', Okara: 'اوکاڑہ',
+  Sargodha: 'سرگودھا', Rawalpindi: 'راولپنڈی', Multan: 'ملتان', 'Rahim Yar Khan': 'رحیم یار خان',
+  Bhakkar: 'بھکر', Kasur: 'قصور', Sahiwal: 'ساہیوال', Vehari: 'وہاڑی', Burewala: 'بورے والا',
+  Layyah: 'لیہ', Gujrat: 'گجرات', Khanewal: 'خانیوال', Muzaffargarh: 'مظفرگڑھ',
+  Bahawalpur: 'بہاولپور', 'Toba Tek Singh': 'ٹوبہ ٹیک سنگھ', Bahawalnagar: 'بہاولنگر',
+  Lodhran: 'لودھراں', Pakpattan: 'پاکپتن', Jhang: 'جھنگ', Sheikhupura: 'شیخوپورہ',
+  Sialkot: 'سیالکوٹ', 'Dera Ghazi Khan': 'ڈیرہ غازی خان', Chakwal: 'چکوال', Jhelum: 'جہلم',
+  Mianwali: 'میانوالی', Narowal: 'نارووال', Hafizabad: 'حافظ آباد', Chiniot: 'چنیوٹ',
+  'Nankana Sahib': 'ننکانہ صاحب', 'Mandi Bahauddin': 'منڈی بہاؤالدین', Khushab: 'خوشاب',
+  Rajanpur: 'راجن پور', Attock: 'اٹک', Kamoke: 'کامونکی', Wazirabad: 'وزیر آباد',
+  Daska: 'ڈسکہ', Gojra: 'گوجرہ', Kamalia: 'کمالیہ', Jaranwala: 'جڑانوالہ',
+  Chistian: 'چشتیاں', Mailsi: 'میلسی',
+};
+
+export function cropName(id: number, englishName: string, lang: Lang): string {
+  if (lang === 'en') return englishName;
+  if (lang === 'pa' && CROP_PA_OVERRIDE[id]) return CROP_PA_OVERRIDE[id];
+  return CROP_UR[id] ?? englishName;
+}
+
+export function cityName(city: string, lang: Lang): string {
+  if (lang === 'en') return city;
+  return CITY_UR[city] ?? city;
+}
+
+// Unit text as shown on a card, e.g. "per 40 kg (Maund)" / "فی 40 کلو (من)"
+export function unitLabel(unit: string, lang: Lang): string {
+  if (lang === 'en') return `per ${unit}`;
+  if (unit.startsWith('40 kg')) return 'فی 40 کلو (من)';
+  if (unit === 'dozen') return 'فی درجن';
+  if (unit === '100 pcs') return 'فی 100 عدد';
+  return `فی ${unit}`;
+}
+
+export function money(amount: number, lang: Lang): string {
+  const n = amount.toLocaleString('en-US');
+  return lang === 'en' ? `Rs. ${n}` : `${n} روپے`;
+}

@@ -1,74 +1,79 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
   GraduationCap,
   ArrowLeft,
   User,
   Check,
-  Save,
-  Mail
+  Save
 } from 'lucide-react';
+
 import { useLanguage } from '../../i18n/LanguageContext';
 import { useAuth } from '../../auth/AuthContext';
+
 import {
   getStudents,
   saveStudentProfile,
-  ResearchStudent,
-  FundingOption
+  ResearchStudent
 } from '../../services/researchApi';
-
-const RESEARCH_NICHES = [
-  'AI & Data Science',
-  'Crop Genetics',
-  'Plant Pathology',
-  'Precision Agriculture',
-  'Irrigation & Water',
-  'Soil Science',
-  'Agri Robotics',
-  'Post-Harvest Technology',
-  'Food Technology',
-  'Climate & Environment',
-  'Seeds & Crop Improvement',
-  'Pest & Disease Management'
-];
 
 export const StudentRepository: React.FC = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [students, setStudents] = useState<ResearchStudent[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [students, setStudents] =
+    useState<ResearchStudent[]>([]);
 
-  const [isEditingMyProfile, setIsEditingMyProfile] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] =
+    useState('');
+
+  const [isEditingMyProfile, setIsEditingMyProfile] =
+  useState(
+    searchParams.get('createProfile') === 'true'
+  );
+
+const [hasMyProfile, setHasMyProfile] =
+  useState(false);
+
+  const [saveSuccess, setSaveSuccess] =
+    useState(false);
+
+  const [loading, setLoading] =
+    useState(false);
 
   // ============================================================
   // STUDENT PROFILE FORM
   // ============================================================
 
-  const [university, setUniversity] = useState('');
-  const [degree, setDegree] = useState('');
-  const [semester, setSemester] = useState('');
+  const [studentName, setStudentName] =
+    useState('');
 
-  const [researchArea, setResearchArea] = useState('');
-  const [researchTopic, setResearchTopic] = useState('');
-  const [projectTitle, setProjectTitle] = useState('');
+  const [university, setUniversity] =
+    useState('');
 
-  const [researchKeywords, setResearchKeywords] = useState('');
-  const [researchNiche, setResearchNiche] = useState('');
-  const [customResearchNiche, setCustomResearchNiche] = useState('');
+  const [studyLevel, setStudyLevel] =
+    useState('');
 
-  const [skills, setSkills] = useState('');
-  const [researchInterests, setResearchInterests] = useState('');
+  const [researchInterest, setResearchInterest] =
+    useState('');
 
-  const [fundingPreference, setFundingPreference] =
-    useState<'free' | 'stipend' | 'either'>('either');
+  const [skills, setSkills] =
+    useState('');
 
-  const [description, setDescription] = useState('');
-  const [portfolioUrl, setPortfolioUrl] = useState('');
+  const [pastWorkExperience, setPastWorkExperience] =
+    useState('');
+
+  const [pastResearch, setPastResearch] =
+    useState('');
+
+  const [researchPreference, setResearchPreference] =
+    useState<'free' | 'stipend' | ''>('');
+
+  const [workEmail, setWorkEmail] =
+    useState('');
 
   // ============================================================
   // LOAD STUDENTS FROM MONGODB
@@ -89,7 +94,11 @@ export const StudentRepository: React.FC = () => {
 
       setStudents(results);
     } catch (error) {
-      console.error('Failed to load students:', error);
+      console.error(
+        'Failed to load students:',
+        error
+      );
+
       setStudents([]);
     } finally {
       setLoading(false);
@@ -114,30 +123,49 @@ export const StudentRepository: React.FC = () => {
 
       const profile = await response.json();
 
-      if (!profile) return;
+      if (!profile) {
+  setHasMyProfile(false);
+  return;
+}
 
-      setUniversity(profile.university || '');
-      setDegree(profile.degree || '');
-      setSemester(profile.semester || '');
+setHasMyProfile(true);
 
-      setResearchArea(profile.researchArea || '');
-      setResearchTopic(profile.researchTopic || '');
-      setProjectTitle(profile.projectTitle || '');
+      // ----------------------------------------------------------
+      // BASIC INFORMATION
+      // ----------------------------------------------------------
 
-      setResearchKeywords(
-        Array.isArray(profile.researchKeywords)
-          ? profile.researchKeywords.join(', ')
-          : ''
+      setStudentName(
+        profile.name || ''
       );
 
-      setResearchNiche(
-        Array.isArray(profile.researchNiches) &&
-        profile.researchNiches.length > 0
-          ? profile.researchNiches[0]
-          : ''
+      setUniversity(
+        profile.university || ''
       );
 
-      setCustomResearchNiche(profile.customResearchNiche || '');
+      // ----------------------------------------------------------
+      // STUDY LEVEL
+      // ----------------------------------------------------------
+
+      setStudyLevel(
+        profile.studyLevel ||
+        profile.degree ||
+        ''
+      );
+
+      // ----------------------------------------------------------
+      // RESEARCH INTEREST
+      // ----------------------------------------------------------
+
+      setResearchInterest(
+        profile.researchInterest ||
+        profile.researchInterests ||
+        profile.researchArea ||
+        ''
+      );
+
+      // ----------------------------------------------------------
+      // SKILLS
+      // ----------------------------------------------------------
 
       setSkills(
         Array.isArray(profile.skills)
@@ -145,58 +173,58 @@ export const StudentRepository: React.FC = () => {
           : ''
       );
 
-      setResearchInterests(
-        Array.isArray(profile.researchInterests)
-          ? profile.researchInterests.join(', ')
-          : profile.researchInterests || ''
+      // ----------------------------------------------------------
+      // PAST WORK EXPERIENCE
+      // ----------------------------------------------------------
+
+      setPastWorkExperience(
+        profile.pastWorkExperience || ''
       );
 
-      setFundingPreference(
-        profile.fundingPreference || 'either'
+      // ----------------------------------------------------------
+      // PAST RESEARCH
+      // ----------------------------------------------------------
+
+      setPastResearch(
+        profile.pastResearch || ''
       );
 
-      setDescription(
-        profile.description ||
-        profile.bio ||
+      // ----------------------------------------------------------
+      // RESEARCH PREFERENCE
+      // ----------------------------------------------------------
+
+      setResearchPreference(
+        profile.researchPreference ||
+        profile.fundingPreference ||
         ''
       );
 
-      setPortfolioUrl(
-        profile.portfolioUrl || ''
+      // ----------------------------------------------------------
+      // PROFESSIONAL EMAIL
+      // ----------------------------------------------------------
+
+      setWorkEmail(
+        profile.workEmail ||
+        profile.email ||
+        ''
       );
+
     } catch (error) {
-      console.error('Failed to load my student profile:', error);
+      console.error(
+        'Failed to load my student profile:',
+        error
+      );
     }
   };
 
-  // Companies only browse/contact researchers here — they do not
-  // have (or need) a student research profile of their own.
-  const isCompanyViewer = user?.role === 'company';
+  // ============================================================
+  // INITIAL LOAD
+  // ============================================================
 
   useEffect(() => {
     loadStudents();
-
-    if (!isCompanyViewer) {
-      loadMyProfile();
-    }
+    loadMyProfile();
   }, [user]);
-
-  // ============================================================
-  // CONTACT VIA GMAIL
-  // ============================================================
-
-  const openGmailCompose = (email?: string | null) => {
-    if (!email || !email.trim()) {
-      alert('This researcher has not provided a contact email yet.');
-      return;
-    }
-
-    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
-      email.trim()
-    )}`;
-
-    window.open(url, '_blank', 'noopener,noreferrer');
-  };
 
   // ============================================================
   // SAVE STUDENT PROFILE TO MONGODB
@@ -212,62 +240,146 @@ export const StudentRepository: React.FC = () => {
     try {
       setLoading(true);
 
-      const selectedNiche =
-        researchNiche === 'Custom'
-          ? customResearchNiche.trim()
-          : researchNiche.trim();
+      const cleanSkills =
+        skills
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean);
+const handleDeleteProfile = async () => {
+  if (!user) return;
+
+  const confirmed = window.confirm(
+    'Are you sure you want to delete your research profile? This action cannot be undone.'
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setLoading(true);
+
+    const response = await fetch(
+      `http://localhost:5000/api/students/${user.userId}`,
+      {
+        method: 'DELETE'
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+
+      throw new Error(
+        errorData?.message ||
+        'Failed to delete research profile.'
+      );
+    }
+
+    setHasMyProfile(false);
+
+    setIsEditingMyProfile(false);
+
+    setStudentName('');
+    setUniversity('');
+    setStudyLevel('');
+    setResearchInterest('');
+    setSkills('');
+    setPastWorkExperience('');
+    setPastResearch('');
+    setResearchPreference('');
+    setWorkEmail('');
+
+    setSaveSuccess(false);
+
+    await loadStudents();
+
+    alert('Research profile deleted successfully.');
+
+  } catch (error) {
+    console.error(
+      'Failed to delete student profile:',
+      error
+    );
+
+    alert(
+      error instanceof Error
+        ? error.message
+        : 'Failed to delete research profile.'
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
+      // ----------------------------------------------------------
+      // NEW PROFILE FIELDS
+      //
+      // Legacy fields are also populated where appropriate so
+      // existing researcher matching continues to work.
+      // ----------------------------------------------------------
 
       const updatedProfile: ResearchStudent = {
         userId: user.userId,
 
-        name: user.name,
+        name: studentName.trim(),
+
         email: user.email,
 
-        university: university.trim(),
-        degree: degree.trim(),
-        semester: semester.trim(),
+        university:
+          university.trim(),
 
-        researchArea: researchArea.trim(),
-        researchTopic: researchTopic.trim(),
-        projectTitle: projectTitle.trim(),
+        studyLevel:
+          studyLevel.trim(),
 
-        researchKeywords: researchKeywords
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
+        researchInterest:
+          researchInterest.trim(),
 
-        researchNiches: selectedNiche
-          ? [selectedNiche]
-          : [],
+        skills:
+          cleanSkills,
 
-        customResearchNiche:
-          researchNiche === 'Custom'
-            ? customResearchNiche.trim()
-            : '',
+        pastWorkExperience:
+          pastWorkExperience.trim(),
 
-        skills: skills
-          .split(',')
-          .map((item) => item.trim())
-          .filter(Boolean),
+        pastResearch:
+          pastResearch.trim(),
 
-        researchInterests: researchInterests.trim(),
+        researchPreference:
+          researchPreference,
 
-        fundingPreference,
+        workEmail:
+          workEmail.trim(),
 
-        description: description.trim(),
+        // --------------------------------------------------------
+        // LEGACY COMPATIBILITY
+        //
+        // These keep the existing researcher/company matching
+        // functionality working without changing that system.
+        // --------------------------------------------------------
 
-        bio: description.trim(),
+        degree:
+          studyLevel.trim(),
 
-        portfolioUrl: portfolioUrl.trim(),
+        researchArea:
+          researchInterest.trim(),
 
-        availableForCollaboration: true,
+        researchInterests:
+          researchInterest.trim(),
 
-        updatedAt: new Date().toISOString()
+        fundingPreference:
+          researchPreference || 'either',
+
+        availableForCollaboration:
+          true,
+
+        updatedAt:
+          new Date().toISOString()
       };
 
-      await saveStudentProfile(updatedProfile);
+      await saveStudentProfile(
+        updatedProfile
+      );
+      setHasMyProfile(true);
 
       setIsEditingMyProfile(false);
+
       setSaveSuccess(true);
 
       await loadStudents();
@@ -275,13 +387,19 @@ export const StudentRepository: React.FC = () => {
       setTimeout(() => {
         setSaveSuccess(false);
       }, 3000);
+
     } catch (error) {
-      console.error('Failed to save student profile:', error);
+      console.error(
+        'Failed to save student profile:',
+        error
+      );
+
       alert(
         error instanceof Error
           ? error.message
           : 'Failed to save research profile.'
       );
+
     } finally {
       setLoading(false);
     }
@@ -291,31 +409,39 @@ export const StudentRepository: React.FC = () => {
   // LOCAL SEARCH
   // ============================================================
 
-  const filtered = students.filter((student) => {
-    const term = searchTerm.trim().toLowerCase();
+  const filtered =
+    students.filter((student) => {
+      const term =
+        searchTerm
+          .trim()
+          .toLowerCase();
 
-    if (!term) return true;
+      if (!term) return true;
 
-    const searchableText = [
-      student.name,
-      student.university,
-      student.degree,
-      student.researchArea,
-      student.researchTopic,
-      student.projectTitle,
-      student.researchInterests,
-      student.description,
-      student.bio,
-      ...(student.skills || []),
-      ...(student.researchKeywords || []),
-      ...(student.researchNiches || [])
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
+      const searchableText = [
+        student.name,
+        student.university,
+        student.studyLevel,
+        student.degree,
+        student.researchInterest,
+        student.researchArea,
+        student.researchTopic,
+        student.researchInterests,
+        student.pastWorkExperience,
+        student.pastResearch,
+        student.description,
+        student.bio,
+        student.workEmail,
+        ...(student.skills || []),
+        ...(student.researchKeywords || []),
+        ...(student.researchNiches || [])
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
 
-    return searchableText.includes(term);
-  });
+      return searchableText.includes(term);
+    });
 
   // ============================================================
   // RENDER
@@ -324,59 +450,108 @@ export const StudentRepository: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
 
-      {/* Header */}
+      {/* ========================================================
+          HEADER
+      ======================================================== */}
+
       <div className="flex items-center justify-between pb-4 border-b border-[#DDE8DD]">
 
         <button
           type="button"
-          onClick={() => navigate('/student-research/dashboard')}
+          onClick={() =>
+            navigate(
+              '/student-research/dashboard'
+            )
+          }
           className="flex items-center gap-1.5 text-sm font-bold text-[#5F6B63] hover:text-[#2E7D32]"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{t.back}</span>
+
+          <span>
+            {t.back}
+          </span>
         </button>
 
         <h1 className="text-xl sm:text-2xl font-extrabold text-[#1F2933]">
           📚 {t.studentRepository}
         </h1>
 
-        {isCompanyViewer ? (
-          <div className="w-[1px]" />
-        ) : (
-          <button
-            type="button"
-            onClick={() =>
-              setIsEditingMyProfile(!isEditingMyProfile)
-            }
-            className="px-4 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
-          >
-            <User className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-2">
 
-            <span>
-              {isEditingMyProfile
-                ? t.cancel
-                : t.editResearchProfile}
-            </span>
-          </button>
-        )}
+  {hasMyProfile && (
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          setIsEditingMyProfile(
+            !isEditingMyProfile
+          )
+        }
+        className="px-4 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+      >
+        <User className="w-3.5 h-3.5" />
+
+        <span>
+          {isEditingMyProfile
+            ? t.cancel
+            : 'Edit Research Profile'}
+        </span>
+      </button>
+
+      {!isEditingMyProfile && (
+        <button
+          type="button"
+          onClick={handleDeleteProfile}
+          disabled={loading}
+          className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-60 text-white font-bold text-xs shadow-sm"
+        >
+          Delete
+        </button>
+      )}
+    </>
+  )}
+
+  {!hasMyProfile && !isEditingMyProfile && (
+    <button
+      type="button"
+      onClick={() =>
+        setIsEditingMyProfile(true)
+      }
+      className="px-4 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] text-white font-bold text-xs shadow-sm flex items-center gap-1.5"
+    >
+      <User className="w-3.5 h-3.5" />
+
+      <span>
+        {t.createResearchProfile}
+      </span>
+    </button>
+  )}
+
+</div>
 
       </div>
 
-      {/* Success */}
+      {/* ========================================================
+          SUCCESS MESSAGE
+      ======================================================== */}
+
       {saveSuccess && (
         <div className="p-4 rounded-2xl bg-[#E8F5E9] border border-[#4CAF50] text-[#2E7D32] font-bold text-sm flex items-center gap-2">
+
           <Check className="w-5 h-5" />
+
           <span>
             Research profile saved successfully!
           </span>
+
         </div>
       )}
 
       {/* ========================================================
-          EDIT PROFILE
+          CREATE / EDIT PROFILE
       ======================================================== */}
 
-      {isEditingMyProfile && !isCompanyViewer && (
+      {isEditingMyProfile && (
         <div className="glass-card rounded-3xl p-6 sm:p-8 border-2 border-[#4CAF50] bg-white space-y-4 shadow-xl">
 
           <h3 className="text-lg font-extrabold text-[#1F2933]">
@@ -388,303 +563,295 @@ export const StudentRepository: React.FC = () => {
             className="space-y-4"
           >
 
-            {/* Academic Information */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* ==================================================
+                STUDENT NAME + UNIVERSITY
+            ================================================== */}
 
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  {t.university}
-                </label>
-
-                <input
-                  type="text"
-                  required
-                  value={university}
-                  onChange={(e) =>
-                    setUniversity(e.target.value)
-                  }
-                  placeholder="e.g. University of Agriculture Faisalabad"
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Degree
-                </label>
-
-                <input
-                  type="text"
-                  value={degree}
-                  onChange={(e) =>
-                    setDegree(e.target.value)
-                  }
-                  placeholder="e.g. BS Computer Science"
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Semester
-                </label>
-
-                <input
-                  type="text"
-                  value={semester}
-                  onChange={(e) =>
-                    setSemester(e.target.value)
-                  }
-                  placeholder="e.g. 6th"
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                />
-              </div>
-
-            </div>
-
-            {/* Research Area + Topic */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
+              {/* Student Name */}
+
               <div>
                 <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Research Area
-                </label>
+  Student Name <span className="text-red-500">*</span>
+</label>
 
                 <input
                   type="text"
                   required
-                  value={researchArea}
+                  value={studentName}
                   onChange={(e) =>
-                    setResearchArea(e.target.value)
+                    setStudentName(
+                      e.target.value
+                    )
                   }
-                  placeholder="e.g. AI & Data Science"
+                  placeholder="Enter your Full Name"
                   className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
                 />
               </div>
 
+              {/* University */}
+
               <div>
                 <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Research Topic
+                  University
                 </label>
 
                 <input
                   type="text"
-                  required
-                  value={researchTopic}
+                  value={university}
                   onChange={(e) =>
-                    setResearchTopic(e.target.value)
+                    setUniversity(
+                      e.target.value
+                    )
                   }
-                  placeholder="e.g. How AI works in agriculture"
+                  placeholder="Enter your University Name"
                   className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
                 />
               </div>
 
             </div>
 
-            {/* Project */}
-            <div>
-              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                {t.projectTitle}
-              </label>
+            {/* ==================================================
+                STUDY LEVEL + RESEARCH INTEREST
+            ================================================== */}
 
-              <input
-                type="text"
-                required
-                value={projectTitle}
-                onChange={(e) =>
-                  setProjectTitle(e.target.value)
-                }
-                placeholder="e.g. AI-based crop disease detection"
-                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              {/* Study Level */}
+
+              <div>
+                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                  What are you studying?
+                </label>
+
+                <select
+                  required
+                  value={studyLevel}
+                  onChange={(e) =>
+                    setStudyLevel(
+                      e.target.value
+                    )
+                  }
+                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm bg-white focus:ring-2 focus:ring-[#2E7D32]"
+                >
+
+                  <option value="">
+                    Select study level
+                  </option>
+
+                  <option value="Intermediate">
+                    Intermediate
+                  </option>
+
+                  <option value="Bachelors">
+                    Bachelors
+                  </option>
+
+                  <option value="Masters">
+                    Masters
+                  </option>
+
+                  <option value="PHD">
+                    PHD
+                  </option>
+
+                  <option value="Researcher">
+                    Research Enthusiast
+                  </option>
+
+                </select>
+              </div>
+
+              {/* Research Interest */}
+
+              <div>
+                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                  Research Interest
+                  <span className="text-red-500">*</span>
+                </label>
+
+                <input
+                  type="text"
+                  required
+                  value={researchInterest}
+                  onChange={(e) =>
+                    setResearchInterest(
+                      e.target.value
+                    )
+                  }
+                  placeholder="Type your Interest"
+                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
+                />
+
+                <p className="text-[11px] text-[#5F6B63] mt-1">
+                  Write the niche or area around which you want to do research.
+                </p>
+              </div>
+
             </div>
 
-            {/* Research Keywords */}
+            {/* ==================================================
+                SKILLS
+            ================================================== */}
+
             <div>
+
               <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                Research Keywords
+                Skills
+                <span className="text-red-500">*</span>
               </label>
 
               <input
                 type="text"
                 required
-                value={researchKeywords}
+                value={skills}
                 onChange={(e) =>
-                  setResearchKeywords(e.target.value)
+                  setSkills(
+                    e.target.value
+                  )
                 }
-                placeholder="e.g. Artificial Intelligence, Machine Learning, Computer Vision"
+                placeholder="Type your skills"
                 className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
               />
 
               <p className="text-[11px] text-[#5F6B63] mt-1">
-                Separate multiple keywords with commas.
+                Separate your skills with commas.
               </p>
+
             </div>
 
-            {/* Research Niche */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* ==================================================
+                PAST WORK EXPERIENCE
+            ================================================== */}
 
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Research Niche
-                </label>
+            <div>
 
-                <select
-                  value={researchNiche}
-                  onChange={(e) =>
-                    setResearchNiche(e.target.value)
-                  }
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm bg-white focus:ring-2 focus:ring-[#2E7D32]"
+              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                Past Work Experience
+              </label>
+
+              <textarea
+                rows={3}
+                value={pastWorkExperience}
+                onChange={(e) =>
+                  setPastWorkExperience(
+                    e.target.value
+                  )
+                }
+                placeholder="Enter past work experience"
+                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
+              />
+
+            </div>
+
+            {/* ==================================================
+                PAST RESEARCH
+            ================================================== */}
+
+            <div>
+
+              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                Past Research
+              </label>
+
+              <textarea
+                rows={3}
+                value={pastResearch}
+                onChange={(e) =>
+                  setPastResearch(
+                    e.target.value
+                  )
+                }
+                placeholder="Enter past research"
+                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
+              />
+
+            </div>
+
+            {/* ==================================================
+                RESEARCH TYPE
+            ================================================== */}
+
+            <div>
+
+              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                What kind of research do you want to do?
+                <span className="text-red-500">*</span>
+              </label>
+
+              <select
+  required
+  value={researchPreference}
+  onChange={(e) =>
+    setResearchPreference(
+      e.target.value as
+        | 'free'
+        | 'stipend'
+        | 'flexible'
+        | ''
+    )
+  }
+  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm bg-white focus:ring-2 focus:ring-[#2E7D32]"
+>
+  <option value="">
+    Select your preference
+  </option>
+
+  <option value="free">
+    Free
+  </option>
+
+  <option value="stipend">
+    Stipend
+  </option>
+
+  <option value="flexible">
+    Flexible
+  </option>
+</select>
+
+            </div>
+
+            {/* ==================================================
+                PROFESSIONAL EMAIL
+            ================================================== */}
+
+            <div>
+
+              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
+                Work Email
+                <span className="text-red-500">*</span>
+              </label>
+
+              <input
+                type="email"
+                required
+                value={workEmail}
+                onChange={(e) =>
+                  setWorkEmail(
+                    e.target.value
+                  )
+                }
+                placeholder="Enter your work email"
+                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
+              />
+
+              {workEmail.trim() && (
+                <a
+                  href={`mailto:${workEmail.trim()}`}
+                  className="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold text-[#2E7D32] hover:underline"
                 >
-                  <option value="">
-                    Select research niche
-                  </option>
-
-                  {RESEARCH_NICHES.map((niche) => (
-                    <option
-                      key={niche}
-                      value={niche}
-                    >
-                      {niche}
-                    </option>
-                  ))}
-
-                  <option value="Custom">
-                    Custom
-                  </option>
-                </select>
-              </div>
-
-              {researchNiche === 'Custom' && (
-                <div>
-                  <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                    Custom Research Niche
-                  </label>
-
-                  <input
-                    type="text"
-                    required
-                    value={customResearchNiche}
-                    onChange={(e) =>
-                      setCustomResearchNiche(
-                        e.target.value
-                      )
-                    }
-                    placeholder="e.g. Agricultural AI Robotics"
-                    className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                  />
-                </div>
+                  Email {workEmail.trim()}
+                </a>
               )}
 
             </div>
 
-            {/* Skills + Interests */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* ==================================================
+                BUTTONS
+            ================================================== */}
 
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Skills
-                </label>
-
-                <input
-                  type="text"
-                  required
-                  value={skills}
-                  onChange={(e) =>
-                    setSkills(e.target.value)
-                  }
-                  placeholder="e.g. Python, MongoDB, Computer Vision"
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                  Research Interests
-                </label>
-
-                <input
-                  type="text"
-                  required
-                  value={researchInterests}
-                  onChange={(e) =>
-                    setResearchInterests(e.target.value)
-                  }
-                  placeholder="e.g. Machine Learning, Smart Farming"
-                  className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-                />
-              </div>
-
-            </div>
-
-            {/* Funding */}
-            <div>
-              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                Funding Preference
-              </label>
-
-              <select
-                value={fundingPreference}
-                onChange={(e) =>
-                  setFundingPreference(
-                    e.target.value as
-                      | 'free'
-                      | 'stipend'
-                      | 'either'
-                  )
-                }
-                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm bg-white focus:ring-2 focus:ring-[#2E7D32]"
-              >
-                <option value="either">
-                  Either Free or Stipend
-                </option>
-
-                <option value="free">
-                  Free / Unpaid Research
-                </option>
-
-                <option value="stipend">
-                  Stipend Required
-                </option>
-              </select>
-            </div>
-
-            {/* Bio */}
-            <div>
-              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                Brief Bio / Research Abstract
-              </label>
-
-              <textarea
-                rows={4}
-                required
-                value={description}
-                onChange={(e) =>
-                  setDescription(e.target.value)
-                }
-                placeholder="Describe your research focus, experience and academic interests..."
-                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-              />
-            </div>
-
-            {/* Portfolio */}
-            <div>
-              <label className="block text-xs font-bold text-[#1F2933] uppercase mb-1">
-                Portfolio URL
-              </label>
-
-              <input
-                type="url"
-                value={portfolioUrl}
-                onChange={(e) =>
-                  setPortfolioUrl(e.target.value)
-                }
-                placeholder="https://github.com/yourusername"
-                className="w-full px-3.5 py-2.5 border border-[#DDE8DD] rounded-xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
-              />
-            </div>
-
-            {/* Buttons */}
             <div className="flex justify-end gap-3 pt-2">
 
               <button
@@ -702,6 +869,7 @@ export const StudentRepository: React.FC = () => {
                 disabled={loading}
                 className="px-6 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] disabled:opacity-60 text-white font-bold text-sm flex items-center gap-2 shadow-sm"
               >
+
                 <Save className="w-4 h-4" />
 
                 <span>
@@ -709,11 +877,13 @@ export const StudentRepository: React.FC = () => {
                     ? 'Saving...'
                     : t.save}
                 </span>
+
               </button>
 
             </div>
 
           </form>
+
         </div>
       )}
 
@@ -731,7 +901,9 @@ export const StudentRepository: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) =>
-              setSearchTerm(e.target.value)
+              setSearchTerm(
+                e.target.value
+              )
             }
             placeholder="Search by researcher name, topic, project, university..."
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-[#DDE8DD] rounded-2xl text-sm focus:ring-2 focus:ring-[#2E7D32]"
@@ -746,14 +918,19 @@ export const StudentRepository: React.FC = () => {
       ======================================================== */}
 
       {loading && students.length === 0 ? (
+
         <div className="text-center py-10 text-sm font-semibold text-[#5F6B63]">
           Loading researchers...
         </div>
+
       ) : filtered.length === 0 ? (
+
         <div className="text-center py-10 text-sm text-[#5F6B63]">
           No researchers found.
         </div>
+
       ) : (
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {filtered.map((student) => (
@@ -763,15 +940,11 @@ export const StudentRepository: React.FC = () => {
               className="glass-card rounded-3xl p-6 border border-[#DDE8DD] hover:border-[#4CAF50] bg-white shadow-sm space-y-4 transition-all"
             >
 
+              {/* Header */}
+
               <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#DDE8DD]">
 
                 <div className="space-y-1">
-
-                  {student.researchArea && (
-                    <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-full bg-[#E8F5E9] text-[#2E7D32]">
-                      {student.researchArea}
-                    </span>
-                  )}
 
                   <h3 className="text-lg font-bold text-[#1F2933]">
                     {student.name || 'Researcher'}
@@ -779,49 +952,51 @@ export const StudentRepository: React.FC = () => {
 
                   {student.university && (
                     <p className="text-xs text-[#5F6B63] flex items-center gap-1">
+
                       <GraduationCap className="w-3.5 h-3.5 text-[#2E7D32]" />
+
                       <span>
                         {student.university}
                       </span>
+
                     </p>
                   )}
 
-                  {isCompanyViewer && student.email && (
-                    <p className="text-xs text-[#5F6B63] flex items-center gap-1">
-                      <Mail className="w-3.5 h-3.5 text-[#2E7D32]" />
-                      <span>
-                        {student.email}
+                  {student.studyLevel && (
+                    <p className="text-xs text-[#5F6B63]">
+                      <span className="font-bold text-[#1F2933]">
+                        Study Level:{' '}
                       </span>
+
+                      {student.studyLevel}
                     </p>
                   )}
 
                 </div>
 
-                {isCompanyViewer && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openGmailCompose(student.email)
-                    }
-                    disabled={!student.email}
-                    title={
-                      student.email
-                        ? `Email ${student.name || 'this researcher'}`
-                        : 'No contact email on file'
-                    }
-                    className="shrink-0 px-3.5 py-2 rounded-xl bg-[#2E7D32] hover:bg-[#1b4d1f] disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
-                  >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>Contact</span>
-                  </button>
-                )}
-
               </div>
+
+              {/* Research Information */}
 
               <div className="space-y-2 text-xs">
 
+                {student.researchInterest && (
+                  <div>
+
+                    <span className="font-bold text-[#1F2933]">
+                      Research Interest:{' '}
+                    </span>
+
+                    <span className="text-[#5F6B63]">
+                      {student.researchInterest}
+                    </span>
+
+                  </div>
+                )}
+
                 {student.researchTopic && (
                   <div>
+
                     <span className="font-bold text-[#1F2933]">
                       Research Topic:{' '}
                     </span>
@@ -829,76 +1004,84 @@ export const StudentRepository: React.FC = () => {
                     <span className="text-[#5F6B63]">
                       {student.researchTopic}
                     </span>
+
                   </div>
                 )}
 
-                {student.projectTitle && (
+                {student.pastWorkExperience && (
                   <div>
+
                     <span className="font-bold text-[#1F2933]">
-                      Project:{' '}
+                      Past Work Experience:{' '}
                     </span>
 
                     <span className="text-[#5F6B63]">
-                      {student.projectTitle}
+                      {student.pastWorkExperience}
                     </span>
+
                   </div>
                 )}
 
-                {student.description && (
-                  <p className="text-[#5F6B63] line-clamp-2 leading-relaxed">
-                    {student.description}
-                  </p>
+                {student.pastResearch && (
+                  <div>
+
+                    <span className="font-bold text-[#1F2933]">
+                      Past Research:{' '}
+                    </span>
+
+                    <span className="text-[#5F6B63]">
+                      {student.pastResearch}
+                    </span>
+
+                  </div>
                 )}
 
               </div>
 
-              {(student.researchKeywords?.length ||
-                student.skills?.length ||
-                student.researchNiches?.length) ? (
+              {/* Skills */}
+
+              {student.skills?.length ? (
 
                 <div className="pt-2 flex flex-wrap gap-1.5 border-t border-[#DDE8DD]">
 
-                  {student.researchNiches?.map(
-                    (niche, index) => (
-                      <span
-                        key={`niche-${index}`}
-                        className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#E8F5E9] border border-[#DDE8DD] text-[#2E7D32] font-semibold"
-                      >
-                        {niche}
-                      </span>
-                    )
-                  )}
-
-                  {student.researchKeywords?.map(
-                    (keyword, index) => (
-                      <span
-                        key={`keyword-${index}`}
-                        className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F8FAF7] border border-[#DDE8DD] text-[#1F2933] font-medium"
-                      >
-                        {keyword}
-                      </span>
-                    )
-                  )}
-
-                  {student.skills?.map(
+                  {student.skills.map(
                     (skill, index) => (
+
                       <span
                         key={`skill-${index}`}
                         className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F8FAF7] border border-[#DDE8DD] text-[#1F2933] font-medium"
                       >
                         {skill}
                       </span>
+
                     )
                   )}
 
                 </div>
+
               ) : null}
+
+              {/* Professional Email */}
+
+              {student.workEmail && (
+                <div className="pt-2 border-t border-[#DDE8DD]">
+
+                  <a
+                    href={`mailto:${student.workEmail}`}
+                    className="text-xs font-semibold text-[#2E7D32] hover:underline"
+                  >
+                    {student.workEmail}
+                  </a>
+
+                </div>
+              )}
 
             </div>
 
           ))}
 
         </div>
+
       )}
 
     </div>

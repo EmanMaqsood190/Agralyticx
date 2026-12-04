@@ -184,7 +184,7 @@ export const CropScan: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2">
-                <AudioButton text={speechText} size="md" label="🔊 Listen Remedy" />
+                
                 <button
                   type="button"
                   onClick={handleReset}
