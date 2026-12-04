@@ -187,14 +187,14 @@ body {
   }
 }
 .glass-nav {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.28) !important;
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-bottom: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .glass-footer {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.28) !important;
   backdrop-filter: blur(18px) saturate(160%);
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-top: 1px solid rgba(255, 255, 255, 0.35);

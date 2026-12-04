@@ -175,7 +175,7 @@ export const RoleSelection: React.FC = () => {
           BACKGROUND IMAGE
           ===================================================== */}
       <div
-        className="absolute inset-0 z-0 bg-cover bg-center"
+        className="fixed inset-0 z-0 bg-cover bg-center"
         style={{
           backgroundImage: `url(${bgImage})`
         }}
@@ -186,7 +186,7 @@ export const RoleSelection: React.FC = () => {
           DARK OVERLAY
           ===================================================== */}
       <div
-        className="absolute inset-0 z-0"
+        className="fixed inset-0 z-0"
         style={{
           background:
             'linear-gradient(180deg, rgba(10,20,14,0.88) 0%, rgba(10,20,14,0.62) 35%, rgba(10,20,14,0.72) 75%, rgba(6,14,10,0.94) 100%)'

@@ -1,18 +1,16 @@
+
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sprout, ArrowRight, Check, Leaf } from 'lucide-react';
+import { Sprout, ArrowRight, ArrowLeft, Check, Leaf } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { LanguageCode } from '../types';
 import fieldImage from '../assets/field-sunsett.jpg';
 import { createPortal } from 'react-dom';
 
 export const Welcome: React.FC = () => {
-  const { language, setLanguage, t } = useLanguage();
+  const { setLanguage, t } = useLanguage();
   const navigate = useNavigate();
 
-  // Tracks whether the user has actually tapped a language on THIS visit,
-  // separate from `language` itself (which now always starts at 'en' for
-  // anyone not signed in) — so no button is pre-highlighted on load.
   const [pickedLanguage, setPickedLanguage] = useState<LanguageCode | null>(null);
 
   const handleLanguageSelect = (lang: LanguageCode) => {
@@ -27,21 +25,17 @@ export const Welcome: React.FC = () => {
 
   const leaves = useMemo(
     () =>
-      Array.from({ length: 22 }).map((_, i) => {
-        const inGutter = i % 3 !== 0;
-        const left = inGutter
+      Array.from({ length: 22 }).map((_, i) => ({
+        id: i,
+        left: i % 3 !== 0
           ? (i % 2 === 0 ? Math.random() * 16 : 84 + Math.random() * 16)
-          : 18 + Math.random() * 64;
-        return {
-          id: i,
-          left,
-          size: 16 + Math.random() * 16,
-          duration: 10 + Math.random() * 9,
-          delay: Math.random() * -20,
-          rotateStart: Math.random() * 360,
-          isSprout: i % 5 === 0
-        };
-      }),
+          : 18 + Math.random() * 64,
+        size: 16 + Math.random() * 16,
+        duration: 10 + Math.random() * 9,
+        delay: Math.random() * -20,
+        rotateStart: Math.random() * 360,
+        isSprout: i % 5 === 0
+      })),
     []
   );
 
@@ -79,8 +73,6 @@ export const Welcome: React.FC = () => {
   return (
     <div className="h-full animated-bg flex flex-col items-center justify-center relative overflow-hidden">
 
-            {/* Background field photo — portaled to <body> so it escapes
-          the scrollable <main> and isn't clipped by its overflow. */}
       {createPortal(
         <div
           className="fixed inset-0 z-0 bg-cover bg-center"
@@ -89,6 +81,7 @@ export const Welcome: React.FC = () => {
         />,
         document.body
       )}
+
       {createPortal(
         <div
           className="fixed inset-0 z-[1] bg-gradient-to-b from-white/10 via-transparent to-white/25"
@@ -157,7 +150,6 @@ export const Welcome: React.FC = () => {
         })}
       </div>
 
-      {/* ---- Main card ---- */}
       <main className="relative z-[2] w-full max-w-lg px-6 py-8">
         <div className="splash-pop glass-card rounded-3xl p-8 border border-[#DDE8DD] shadow-2xl space-y-6">
 
@@ -170,6 +162,21 @@ export const Welcome: React.FC = () => {
             </span>
           </div>
 
+          {/* Back button near language selection */}
+          <div className="flex justify-start -mb-3">
+            
+{/* Back Button - Outside the glass card */}
+<button
+  type="button"
+  onClick={() => navigate('/')}
+  className="absolute -left-24 top-[15px] z-20 flex items-center gap-1 text-xs font-semibold text-[#1F2933] hover:text-[#2E7D32] transition-colors"
+>
+  <ArrowLeft className="w-3.5 h-3.5" />
+  <span>{t.back}</span>
+</button>
+
+          </div>
+
           <h2 className="text-center text-base font-bold text-[#1F2933] uppercase tracking-wide">
             {t.chooseLanguage}
           </h2>
@@ -177,6 +184,7 @@ export const Welcome: React.FC = () => {
           <div className="grid grid-cols-1 gap-4">
             {languagesList.map((lang) => {
               const isSelected = pickedLanguage === lang.code;
+
               return (
                 <button
                   key={lang.code}
@@ -200,6 +208,7 @@ export const Welcome: React.FC = () => {
                   >
                     {lang.native}
                   </span>
+
                   {isSelected && (
                     <span className="w-6 h-6 rounded-full bg-[#2E7D32] text-white flex items-center justify-center shrink-0">
                       <Check className="w-4 h-4" />
@@ -230,7 +239,6 @@ export const Welcome: React.FC = () => {
 
         </div>
       </main>
-
     </div>
   );
 };
